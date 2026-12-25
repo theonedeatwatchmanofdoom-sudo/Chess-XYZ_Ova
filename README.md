@@ -1,6 +1,6 @@
 # Chess XYZ_Ova
 
-**Chess XYZ_Ova v1.2-preview** is a native Android chess app written in Kotlin. This release adds a redesigned game screen, persistent side navigation, selectable opponents, coach dialogue, and a promotion chooser.
+**Chess XYZ_Ova v1.3-preview** is a native Android chess app written in Kotlin. This release adds a redesigned game screen, persistent side navigation, selectable opponents, coach dialogue, and a promotion chooser.
 
 ## Get the APK
 Preview builds are published on the GitHub [Releases page](https://github.com/theonedeatwatchmanofdoom-sudo/Chess-XYZ_Ova/releases) after the release workflow completes. Successful Actions builds also upload temporary APK artifacts. Preview APKs are debug-signed and are not Google Play releases.

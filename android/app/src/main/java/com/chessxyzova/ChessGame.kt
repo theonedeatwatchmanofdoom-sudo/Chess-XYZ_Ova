@@ -115,7 +115,7 @@ class ChessGame {
         fun add(rr:Int,cc:Int,extra:ChessMove?=null):Boolean{if(rr !in 0..7||cc !in 0..7)return false;val to=rr*8+cc;val q=b[to];if(q=='.')out.add(extra?:ChessMove(from,to))else if(q.isUpperCase()!=white)out.add(extra?:ChessMove(from,to));return q=='.'}
         when(t){'P'->{val d=if(white)-1 else 1;val start=if(white)6 else 1;if(r+d in 0..7&&b[(r+d)*8+c]=='.'){add(r+d,c);if(r==start&&b[(r+2*d)*8+c]=='.')add(r+2*d,c)};for(dc in listOf(-1,1)){val rr=r+d;val cc=c+dc;if(rr in 0..7&&cc in 0..7){val to=rr*8+cc;if(b[to]!='.'&&b[to].isUpperCase()!=white)add(rr,cc)else if(to==ep)out.add(ChessMove(from,to,enPassant=true))}}}
         'N'->for((dr,dc) in listOf(-2 to -1,-2 to 1,-1 to -2,-1 to 2,1 to -2,1 to 2,2 to -1,2 to 1))add(r+dr,c+dc)
-        'K'->{for(dr in -1..1)for(dc in -1..1)if(dr!=0||dc!=0)add(r+dr,c+dc);if(white&&from==60&&!check(true)){if(wk&&b[61]=='.'&&b[62]=='.'&&!attacked(61,false)&&!attacked(62,false))out.add(ChessMove(from,62,castle=true));if(wq&&b[59]=='.'&&b[58]=='.'&&b[57]=='.'&&!attacked(59,false)&&!attacked(58,false))out.add(ChessMove(from,58,castle=true))};if(!white&&from==4&&!check(false)){if(bk&&b[5]=='.'&&b[6]=='.'&&!attacked(5,true)&&!attacked(6,true))out.add(ChessMove(from,6,castle=true));if(bq&&b[3]=='.'&&b[2]=='.'&&b[1]=='.'&&!attacked(3,true)&&!attacked(2,true))out.add(ChessMove(from,2,castle=true))}}
+        'K'->{for(dr in -1..1)for(dc in -1..1)if(dr!=0||dc!=0)add(r+dr,c+dc);if(white&&from==60&&!check(true)){if(wk&&b[63]=='R'&&b[61]=='.'&&b[62]=='.'&&!attacked(61,false)&&!attacked(62,false))out.add(ChessMove(from,62,castle=true));if(wq&&b[56]=='R'&&b[59]=='.'&&b[58]=='.'&&b[57]=='.'&&!attacked(59,false)&&!attacked(58,false))out.add(ChessMove(from,58,castle=true))};if(!white&&from==4&&!check(false)){if(bk&&b[7]=='r'&&b[5]=='.'&&b[6]=='.'&&!attacked(5,true)&&!attacked(6,true))out.add(ChessMove(from,6,castle=true));if(bq&&b[0]=='r'&&b[3]=='.'&&b[2]=='.'&&b[1]=='.'&&!attacked(3,true)&&!attacked(2,true))out.add(ChessMove(from,2,castle=true))}}
         else->{val dirs=when(t){'B'->listOf(-1 to -1,-1 to 1,1 to -1,1 to 1);'R'->listOf(-1 to 0,1 to 0,0 to -1,0 to 1);else->listOf(-1 to -1,-1 to 1,1 to -1,1 to 1,-1 to 0,1 to 0,0 to -1,0 to 1)};for((dr,dc) in dirs){var rr=r+dr;var cc=c+dc;while(rr in 0..7&&cc in 0..7){val empty=add(rr,cc);if(!empty)break;rr+=dr;cc+=dc}}}}
         return out}
     private fun king(white:Boolean)=b.indexOf(if(white)'K' else 'k')
@@ -133,14 +133,14 @@ class ChessGame {
     fun loadFen(fen: String): Boolean {
         return try {
             val fields = fen.trim().split(Regex("\\s+"))
-            require(fields.size >= 4)
+            require(fields.size in 4..6)
             val rows = fields[0].split('/')
             require(rows.size == 8)
             val next = CharArray(64) { '.' }
             for (r in 0..7) {
                 var c = 0
                 for (ch in rows[r]) {
-                    if (ch.isDigit()) {
+                    if (ch in '1'..'8') {
                         c += ch.digitToInt()
                     } else {
                         require(ch in "KQRBNPkqrbnp" && c < 8)
@@ -152,19 +152,27 @@ class ChessGame {
             }
             require(next.count { it == 'K' } == 1 && next.count { it == 'k' } == 1)
             require(fields[1] == "w" || fields[1] == "b")
-            b = next
-            whiteToMove = fields[1] == "w"
-            wk = 'K' in fields[2]
-            wq = 'Q' in fields[2]
-            bk = 'k' in fields[2]
-            bq = 'q' in fields[2]
-            ep = if (fields[3] == "-") -1 else {
+            val rights = fields[2]
+            require(rights == "-" || (rights.all { it in "KQkq" } && rights.toSet().size == rights.length))
+            val nextEp = if (fields[3] == "-") -1 else {
                 require(fields[3].length == 2 && fields[3][0] in 'a'..'h' && fields[3][1] in '1'..'8')
+                require(fields[3][1] == if (fields[1] == "w") '6' else '3')
                 (8 - fields[3][1].digitToInt()) * 8 + (fields[3][0] - 'a')
             }
-            half = fields.getOrNull(4)?.toIntOrNull() ?: 0
-            full = fields.getOrNull(5)?.toIntOrNull() ?: 1
-            require(half >= 0 && full >= 1)
+            val nextHalf = fields.getOrNull(4)?.toIntOrNull() ?: 0
+            val nextFull = fields.getOrNull(5)?.toIntOrNull() ?: 1
+            require(nextHalf >= 0 && nextFull >= 1)
+
+            // Commit parsed data only after every field has passed validation.
+            b = next
+            whiteToMove = fields[1] == "w"
+            wk = 'K' in rights
+            wq = 'Q' in rights
+            bk = 'k' in rights
+            bq = 'q' in rights
+            ep = nextEp
+            half = nextHalf
+            full = nextFull
             past.clear()
             future.clear()
             moves.clear()

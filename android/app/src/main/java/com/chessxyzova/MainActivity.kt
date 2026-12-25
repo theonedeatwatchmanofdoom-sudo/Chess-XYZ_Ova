@@ -252,6 +252,7 @@ class MainActivity : Activity() {
         val name = EditText(this).apply { hint = "Piece name"; setText("My piece") }
         val symbol = EditText(this).apply { hint = "Unique letter A-Z (not K Q R B N P)"; setText("A"); filters = arrayOf(android.text.InputFilter.LengthFilter(1)) }
         val icon = EditText(this).apply { hint = "Piece icon (emoji or symbol)"; setText("✦") }
+        val ruleDescription = EditText(this).apply { hint = "Describe the piece: e.g. moves like a queen and knight; cannot be captured" }
         val labels = listOf("Knight jump" to "KNIGHT_JUMP","King step" to "KING_STEP","Queen slide" to "QUEEN_SLIDE","Rook slide" to "ROOK_SLIDE","Bishop slide" to "BISHOP_SLIDE","Amazon" to "AMAZON","Archbishop" to "ARCHBISHOP","Chancellor" to "CHANCELLOR","Ferz" to "FERZ","Wazir" to "WAZIR","Alfil" to "ALFIL","Dabbaba" to "DABBABA","Super Knight" to "SUPER_KNIGHT")
         var selectedMovement = "KNIGHT_JUMP"
         val dropZone = TextView(this).apply {
@@ -284,7 +285,7 @@ class MainActivity : Activity() {
         val immune = CheckBox(this).apply { text = "Uncapturable · opponents cannot capture this piece"; setTextColor(0xFFE7EDF1.toInt()) }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), dp(8))
-            addView(name); addView(symbol); addView(icon)
+            addView(name); addView(symbol); addView(icon); addView(label("DESCRIBE THE RULE (offline phrase interpreter)", 11f, 0xFF9CB3C2.toInt(), true)); addView(ruleDescription)
             addView(label("MOVEMENT BLOCK PALETTE · tap or drag a block", 11f, 0xFF9CB3C2.toInt(), true))
             addView(ScrollView(this@MainActivity).apply { addView(palette) }, LinearLayout.LayoutParams(-1, dp(180)))
             addView(dropZone); addView(immune)
@@ -295,7 +296,23 @@ class MainActivity : Activity() {
             .setPositiveButton("Add piece") { _, _ ->
                 val s = symbol.text.toString().uppercase().firstOrNull()
                 if (s == null || s.code !in 65..90 || s in "KQRBNP") { toast("Choose an unused letter other than K, Q, R, B, N or P"); return@setPositiveButton }
-                val piece = ModPiece(name.text.toString().ifBlank { "Custom piece" }, s, icon.text.toString().ifBlank { "✦" }, selectedMovement, immune.isChecked)
+                val ruleText = ruleDescription.text.toString().trim()
+                val normalized = ruleText.lowercase()
+                val inferred = when {
+                    ("queen" in normalized && "knight" in normalized) || "amazon" in normalized -> "AMAZON"
+                    ("bishop" in normalized && "knight" in normalized) || "archbishop" in normalized -> "ARCHBISHOP"
+                    ("rook" in normalized && "knight" in normalized) || "chancellor" in normalized -> "CHANCELLOR"
+                    "queen" in normalized -> "QUEEN_SLIDE"
+                    "rook" in normalized -> "ROOK_SLIDE"
+                    "bishop" in normalized -> "BISHOP_SLIDE"
+                    "knight" in normalized -> "KNIGHT_JUMP"
+                    "king" in normalized -> "KING_STEP"
+                    "ferz" in normalized || "diagonal one" in normalized -> "FERZ"
+                    "wazir" in normalized || "orthogonal one" in normalized -> "WAZIR"
+                    else -> selectedMovement
+                }
+                val immunity = immune.isChecked || "uncapturable" in normalized || "cannot be captured" in normalized || "immune" in normalized
+                val piece = ModPiece(name.text.toString().ifBlank { "Custom piece" }, s, icon.text.toString().ifBlank { "✦" }, inferred, immunity, ruleText)
                 val updated = mod.copy(pieces = (mod.pieces.filterNot { it.symbol == s } + piece).take(26))
                 activeMod = updated; game.setMod(updated); modStore.save(modStore.load().filterNot { it.id == updated.id } + updated)
                 refresh(); toast(piece.name + " added to " + updated.name)

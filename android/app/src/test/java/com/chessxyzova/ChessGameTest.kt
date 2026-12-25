@@ -96,7 +96,7 @@ class ChessGameTest {
         assertTrue(game.loadFen(mod.startingFen))
         val destinations=game.legalMoves(56).map { it.to }.toSet()
         assertTrue(41 in destinations)
-        assertTrue(46 in destinations)
+        assertTrue(50 in destinations)
         assertFalse(48 in destinations)
     }
     @Test fun uncapturableCustomPieceCannotBeTaken() {

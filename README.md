@@ -1,19 +1,28 @@
 # Chess XYZ_Ova
 
-A customizable chess sandbox with a local Android WebView shell, browser-based board, modding tools, and optional on-device AI.
+A customizable chess sandbox with a browser app, Android WebView wrapper, board editor, custom piece-definition lab, and optional local WebLLM assistant.
 
 ## Status
 
-Early development / pre-release. This repository starts as an empty project. See `FEATURES.md` for the implementation scope and `android/` for the Android wrapper.
+Early preview. See [FEATURES.md](FEATURES.md) for implemented features and limitations.
 
 ## Run in a browser
 
-Serve the repository root over HTTP (for example, with Python's built-in static server) and open `index.html`. The first run needs internet to load the pinned chess rules library and optional WebLLM model. After assets and model weights are cached, offline use is supported subject to browser storage availability.
+Serve the repository root over HTTP and open `index.html`. The first run needs internet to load the pinned chess rules library and optional WebLLM model. Cached model use offline depends on browser storage and WebGPU support.
 
-## Android
+## Android APK
 
-Open the `android` directory in Android Studio and build the app. The WebView loads the bundled `index.html` from app assets. The initial AI model download requires internet; subsequent use depends on the WebView cache being retained.
+A GitHub Actions workflow builds a debug APK and attaches it to a GitHub **pre-release** when a tag matching `v*-preview` is pushed.
 
-## Note on bots
+1. Open the repository's **Actions** tab and check the latest Android APK workflow.
+2. When the workflow succeeds, open **Releases** and download `app-debug.apk`.
+3. This is a debug-signed preview APK, not a Play Store production-signed build.
 
-This project does not copy Chess.com's proprietary bots, names, artwork, or implementation. It provides original difficulty presets and an extensible bot interface.
+The workflow uses JDK 17, Android SDK, and Gradle 8.9. You can also open the `android` folder in Android Studio and build the `app` debug variant.
+
+## Notes
+
+- The initial chess.js and WebLLM downloads require internet.
+- WebLLM needs WebGPU; many Android WebViews do not expose compatible WebGPU, so the local AI feature may be unavailable on some phones.
+- The built-in bot is a lightweight heuristic prototype, not Stockfish or a Chess.com bot.
+- Custom piece definitions are saved locally but are not yet executable in standard chess rules.

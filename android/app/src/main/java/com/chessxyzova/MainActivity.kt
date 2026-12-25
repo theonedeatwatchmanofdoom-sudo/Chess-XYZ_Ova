@@ -296,11 +296,12 @@ class MainActivity : Activity() {
     }
 
     private fun playMove(move: ChessMove) {
+        val captured = game.pieceAt(move.to) != '.' || move.enPassant
         if (!game.play(move)) return
         selected = -1
         targets = emptyList()
         feedback()
-        coachDialogue = coachReaction(move, false)
+        coachDialogue = coachReaction(move, false, captured)
         refresh()
         if (vsBot && !game.whiteToMove && !game.isCheckmate() && !game.isStalemate()) {
             botThinking = true
@@ -318,8 +319,9 @@ class MainActivity : Activity() {
         val move = game.bestMove(bots[botIndex].level.coerceIn(1, 4))
         botThinking = false
         if (move != null) {
+            val captured = game.pieceAt(move.to) != '.' || move.enPassant
             game.play(move)
-            coachDialogue = coachReaction(move, true)
+            coachDialogue = coachReaction(move, true, captured)
             feedback()
         }
         selected = -1
@@ -329,7 +331,11 @@ class MainActivity : Activity() {
 
     private fun botMove() {
         if (game.isCheckmate() || game.isStalemate()) return
-        if (vsBot && game.whiteToMove) {
+        if (!vsBot) {
+            toast("Two-player mode: Black makes the next move")
+            return
+        }
+        if (game.whiteToMove) {
             toast("Make your move first")
             return
         }
@@ -338,8 +344,7 @@ class MainActivity : Activity() {
         handler.postDelayed({ runBotTurn() }, 100)
     }
 
-    private fun coachReaction(move: ChessMove, bot: Boolean): String {
-        val capture = game.pieceAt(move.to) != '.'
+    private fun coachReaction(move: ChessMove, bot: Boolean, capture: Boolean): String {
         val line = when (coachIndex) {
             0 -> if (capture) "Good awareness of the capture. Before your next move, scan for checks and hanging pieces." else "Pause and scan the whole board: what is attacked, and what changed after that move?"
             1 -> if (game.isCheck()) "Notice the check. First find every legal king response, block, or capture." else "Nice. Ask yourself: did that move improve a piece or create a weakness?"

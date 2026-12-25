@@ -33,6 +33,19 @@ class ChessGameTest {
         assertTrue(62 in moves)
         assertTrue(58 in moves)
     }
+    @Test fun castlingIsNotAllowedWhenRookIsMissing() {
+        val game=ChessGame()
+        assertTrue(game.loadFen("4k3/8/8/8/8/8/8/4K3 w KQ - 0 1"))
+        val moves=game.legalMoves(60).map { it.to }
+        assertFalse(62 in moves)
+        assertFalse(58 in moves)
+    }
+    @Test fun invalidFenDoesNotReplaceCurrentPosition() {
+        val game=ChessGame()
+        val before=game.fen()
+        assertFalse(game.loadFen("4k3/8/8/8/8/8/8/4K3 w KQ - 0 1 extra"))
+        assertEquals(before,game.fen())
+    }
     @Test fun enPassantCaptureIsGenerated() {
         val game=ChessGame()
         assertTrue(game.loadFen("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1"))

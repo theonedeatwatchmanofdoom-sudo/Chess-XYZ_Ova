@@ -63,7 +63,7 @@ jobs:
         run: cp android/app/build/outputs/apk/debug/app-debug.apk Chess-XYZ_Ova-v1.1-preview.apk
 
       - name: Upload APK as workflow artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: Chess-XYZ_Ova-v1.1-preview-debug-apk
           path: Chess-XYZ_Ova-v1.1-preview.apk

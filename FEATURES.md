@@ -1,79 +1,62 @@
-# Chess XYZ_Ova v1.1-preview — feature report
+# Chess XYZ_Ova v1.2-preview — feature report
 
-## Native Android app
+## Redesigned native interface
+1. Persistent left navigation rail for Play, Bots, Coach, Analysis, Puzzles, and Settings.
+2. Dark card-based game screen with player panels and dedicated board area.
+3. Four board palettes, coordinates, board flip, and legal-target markers.
+4. Refined chess-piece rendering with outlines and shadows.
+5. Selected-square and last-move highlighting.
+6. Capture rings and quiet-move destination dots.
+7. Responsive square board sizing inside a scrollable Android screen.
 
-The Android application is now implemented as a native Kotlin Activity and custom Canvas chessboard. It does not load HTML, JavaScript, WebView content, remote scripts, model weights, or network chess libraries. The app can play standard chess without an internet connection.
+## Play and opponents
+8. Standard legal move generation and validation.
+9. Turn tracking, check, checkmate, and stalemate.
+10. King-side and queen-side castling.
+11. En passant.
+12. Promotion selection: queen, rook, bishop, or knight.
+13. Undo and redo.
+14. New game confirmation.
+15. Local two-player mode on one device.
+16. Five selectable fictional bot opponents with names, icons, styles, and levels.
+17. Offline search-based bot with material and positional evaluation.
+18. Alpha-beta pruning with bounded search depth.
+19. Bot thinking status and automatic reply after the human move.
+20. Move history.
+21. Hints and contextual coach tips.
 
-## Implemented features
+## Coaches and customization
+22. Three selectable fictional coaches with custom icons.
+23. Coach specialties, greetings, contextual advice, and move reactions.
+24. Four board palettes.
+25. Board orientation flip.
+26. Optional coordinates.
+27. Optional legal destination markers.
+28. Haptic feedback toggle.
 
-1. Native Android launch screen and controls.
-2. Custom Canvas-rendered 8×8 chessboard.
-3. Tap-to-select pieces.
-4. Legal destination highlighting.
-5. Legal move validation.
-6. Turn tracking for White and Black.
-7. Check detection.
-8. Checkmate detection.
-9. Stalemate detection.
-10. King-side castling.
-11. Queen-side castling.
-12. En passant.
-13. Automatic queen promotion.
-14. Undo last move.
-15. Redo undone move.
-16. Last-move highlighting.
-17. Move history display.
-18. Capture-prioritizing local bot move.
-19. Destination hint for a selected piece.
-20. Board orientation flip.
-21. Four board color palettes.
-22. Optional rank/file coordinates.
-23. Toggle legal-target markers.
-24. Haptic feedback toggle.
-25. FEN export and clipboard copy.
-26. FEN import with validation.
-27. Lightweight PGN-style move export and clipboard copy.
-28. Save current position to Android SharedPreferences.
-29. Restore the saved position on startup.
-30. Manual load of the saved position.
-31. Confirm-before-reset new game dialog.
-32. Offline-first operation with no network permission required.
+## Tools and storage
+29. FEN export and clipboard copy.
+30. FEN import with validation.
+31. PGN-style move-list export and clipboard copy.
+32. Save current position locally.
+33. Restore saved position on startup.
+34. Manual load of saved position.
+35. Analysis tools for undo, redo, FEN, and move export.
+36. Offline-first operation; no network permission is required for core chess play.
 
 ## Automated regression tests
+The JVM suite checks starting move count, undo/redo, FEN round-trip, castling, en passant, all four promotion choices, underpromotion application, bot search state safety, checkmate detection, and invalid FEN rejection.
 
-The JVM test suite checks:
-- 20 legal moves from the starting position.
-- Undo and redo restoration.
-- FEN round-tripping.
-- Both castling options in an open position.
-- En passant generation and capture.
-- Pawn promotion.
-- Checkmate detection.
-- Invalid FEN rejection.
-
-Run with:
-
+Run:
 ```bash
 cd android
 gradle --no-daemon :app:testDebugUnitTest
 ```
 
 ## Known limitations
-
-- Bot strength is intentionally modest: one-ply material/capture scoring with a small random tie-breaker. It is not a search engine.
-- The promotion choice is always queen.
-- Threefold repetition, 50-move draw, insufficient-material draw, and repetition-aware search are not implemented.
-- The move list is human-readable but not a complete PGN implementation; SAN disambiguation, tags, comments, and variations are not supported.
-- The board editor, custom-piece lab, and WebLLM experiment from the old browser prototype are not part of this native release.
-- Automated tests do not replace installation and interaction tests on physical Android devices.
-- The release APK is debug-signed, not Play Store signed.
-
-## Planned next work
-
-- Promotion chooser and full draw-rule support.
-- Search-based engine integration with configurable difficulty.
-- Timed games and clock controls.
-- Puzzle mode and local training positions.
-- Accessibility labels, larger-piece options, and improved screen-reader support.
-- Android instrumentation tests and device-size QA.
-- Optional C++ engine bridge only after its build, licensing, and Android ABI packaging are verified.
+- The bot is a compact offline search engine, not Stockfish; depth is capped at three plies.
+- The move list is not a full PGN/SAN implementation.
+- Threefold repetition, the 50-move rule, and insufficient-material draw adjudication are not yet implemented.
+- Puzzle mode, clocks, online play, and cloud accounts are not included.
+- CI does not replace accessibility, rendering, and physical-device QA.
+- Preview APKs are debug-signed, not Play Store signed.

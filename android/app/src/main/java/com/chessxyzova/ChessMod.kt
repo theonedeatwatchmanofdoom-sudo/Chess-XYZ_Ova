@@ -4,16 +4,16 @@ import android.content.SharedPreferences
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class ModPiece(val name:String,val symbol:Char,val icon:String,val movement:String,val uncapturable:Boolean=false)
+data class ModPiece(val name:String,val symbol:Char,val icon:String,val movement:String,val uncapturable:Boolean=false,val ruleDescription:String="")
 data class ChessMod(val id:String,val name:String,val description:String,val startingFen:String,val allKings:Boolean=false,val noCheck:Boolean=false,val pieces:List<ModPiece> = emptyList()) {
     fun toJson()=JSONObject().apply {
         put("id",id);put("name",name);put("description",description);put("startingFen",startingFen);put("allKings",allKings);put("noCheck",noCheck)
-        put("pieces",JSONArray().apply { pieces.forEach { p -> put(JSONObject().apply { put("name",p.name);put("symbol",p.symbol.toString());put("icon",p.icon);put("movement",p.movement);put("uncapturable",p.uncapturable) }) } })
+        put("pieces",JSONArray().apply { pieces.forEach { p -> put(JSONObject().apply { put("name",p.name);put("symbol",p.symbol.toString());put("icon",p.icon);put("movement",p.movement);put("uncapturable",p.uncapturable);put("ruleDescription",p.ruleDescription) }) } })
     }
     companion object {
         fun fromJson(j:JSONObject):ChessMod {
             val ps=mutableListOf<ModPiece>();val a=j.optJSONArray("pieces")?:JSONArray()
-            for(i in 0 until a.length()){val p=a.optJSONObject(i)?:continue;ps.add(ModPiece(p.optString("name","Custom piece"),p.optString("symbol","A").first(),p.optString("icon","✦"),p.optString("movement","KNIGHT_JUMP"),p.optBoolean("uncapturable")))}
+            for(i in 0 until a.length()){val p=a.optJSONObject(i)?:continue;ps.add(ModPiece(p.optString("name","Custom piece"),p.optString("symbol","A").first(),p.optString("icon","✦"),p.optString("movement","KNIGHT_JUMP"),p.optBoolean("uncapturable"),p.optString("ruleDescription","")))}
             return ChessMod(j.optString("id"),j.optString("name","Untitled mod"),j.optString("description"),j.optString("startingFen",ChessGame().fen()),j.optBoolean("allKings"),j.optBoolean("noCheck"),ps)
         }
     }

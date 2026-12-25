@@ -522,7 +522,7 @@ class MainActivity : Activity() {
         )
 
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-            val size = MeasureSpec.getSize(widthMeasure)
+            val size = MeasureSpec.getSize(widthMeasureSpec)
             setMeasuredDimension(size, size)
         }
 

@@ -33,6 +33,19 @@ class ChessGameTest {
         assertTrue(62 in moves)
         assertTrue(58 in moves)
     }
+    @Test fun castlingIsNotAllowedWhenRookIsMissing() {
+        val game=ChessGame()
+        assertTrue(game.loadFen("4k3/8/8/8/8/8/8/4K3 w KQ - 0 1"))
+        val moves=game.legalMoves(60).map { it.to }
+        assertFalse(62 in moves)
+        assertFalse(58 in moves)
+    }
+    @Test fun invalidFenDoesNotReplaceCurrentPosition() {
+        val game=ChessGame()
+        val before=game.fen()
+        assertFalse(game.loadFen("4k3/8/8/8/8/8/8/4K3 w KQ - 0 1 extra"))
+        assertEquals(before,game.fen())
+    }
     @Test fun enPassantCaptureIsGenerated() {
         val game=ChessGame()
         assertTrue(game.loadFen("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1"))
@@ -43,12 +56,28 @@ class ChessGameTest {
         assertEquals('.',game.pieceAt(27))
         assertEquals('P',game.pieceAt(19))
     }
-    @Test fun pawnCanPromoteToQueen() {
+    @Test fun pawnOffersAllFourPromotionChoices() {
         val game=ChessGame()
         assertTrue(game.loadFen("4k3/P7/8/8/8/8/8/4K3 w - - 0 1"))
-        val move=game.legalMoves(8).first { it.to==0 }
+        val promotions=game.legalMoves(8).filter { it.to==0 }.map { it.promotion }.toSet()
+        assertEquals(setOf('Q','R','B','N'),promotions)
+    }
+    @Test fun underpromotionToKnightIsApplied() {
+        val game=ChessGame()
+        assertTrue(game.loadFen("4k3/P7/8/8/8/8/8/4K3 w - - 0 1"))
+        val move=game.legalMoves(8).first { it.to==0 && it.promotion=='N' }
         assertTrue(game.play(move))
-        assertEquals('Q',game.pieceAt(0))
+        assertEquals('N',game.pieceAt(0))
+        assertTrue(game.undo())
+        assertEquals('P',game.pieceAt(8))
+    }
+    @Test fun botSearchReturnsLegalMoveWithoutChangingPosition() {
+        val game=ChessGame()
+        val before=game.fen()
+        val move=game.bestMove(2)
+        assertNotNull(move)
+        assertTrue(move in game.legalMoves(move!!.from))
+        assertEquals(before,game.fen())
     }
     @Test fun checkmateIsDetected() {
         val game=ChessGame()

@@ -19,9 +19,90 @@ class ChessGame {
     private fun restore(s:State){b=s.b.copyOf();whiteToMove=s.white;wk=s.wk;wq=s.wq;bk=s.bk;bq=s.bq;ep=s.ep;half=s.half;full=s.full;lastMove=s.last;moves.clear();moves.addAll(s.moves)}
     fun reset(){b=CharArray(64){'.'};val row="RNBQKBNR";for(c in 0..7){b[c]=row[c].lowercaseChar();b[8+c]='p';b[48+c]='P';b[56+c]=row[c]};whiteToMove=true;wk=true;wq=true;bk=true;bq=true;ep=-1;half=0;full=1;past.clear();future.clear();moves.clear();lastMove=null}
     fun pieceAt(i:Int)=if(i in 0..63)b[i] else '.'
-    fun legalMoves(from:Int):List<ChessMove> = if(from !in 0..63||b[from]=='.'||b[from].isUpperCase()!=whiteToMove) emptyList() else pseudo(from).filter{m->val s=snap();raw(m);val ok=!check(!whiteToMove);restore(s);ok}
+    fun legalMoves(from:Int):List<ChessMove> {
+        if(from !in 0..63||b[from]=='.'||b[from].isUpperCase()!=whiteToMove) return emptyList()
+        val piece=b[from]
+        val candidates=pseudo(from).flatMap { move ->
+            if(piece.uppercaseChar()=='P' && (move.to/8==0 || move.to/8==7))
+                listOf(move.copy(promotion='Q'),move.copy(promotion='R'),move.copy(promotion='B'),move.copy(promotion='N'))
+            else listOf(move)
+        }
+        return candidates.filter { move ->
+            val state=snap()
+            raw(move)
+            val legal=!check(!whiteToMove)
+            restore(state)
+            legal
+        }
+    }
     fun allLegalMoves()=b.indices.flatMap{legalMoves(it)}
-    fun play(m:ChessMove):Boolean{if(m !in legalMoves(m.from))return false;past.add(snap());future.clear();val p=b[m.from];val cap=b[m.to]!='.'||m.enPassant;val san=(if(p.uppercaseChar()=='P')"" else p.uppercaseChar().toString())+(if(cap)"x" else "")+squareName(m.to)+(if(m.promotion!='Q')"=${m.promotion}" else "");raw(m);moves.add(san);lastMove=m;return true}
+    fun play(m:ChessMove):Boolean {
+        if(m !in legalMoves(m.from)) return false
+        past.add(snap())
+        future.clear()
+        val p=b[m.from]
+        val captured=b[m.to]!='.'||m.enPassant
+        val san=(if(p.uppercaseChar()=='P')"" else p.uppercaseChar().toString())+
+            (if(captured)"x" else "")+squareName(m.to)+
+            (if(p.uppercaseChar()=='P' && (m.to/8==0 || m.to/8==7))"=${m.promotion}" else "")
+        raw(m)
+        moves.add(san)
+        lastMove=m
+        return true
+    }
+
+    /** Alpha-beta material search. Search always restores the live game state. */
+    fun bestMove(depth:Int=2):ChessMove? {
+        val candidates=allLegalMoves()
+        if(candidates.isEmpty()) return null
+        val searchDepth=depth.coerceIn(1,3)
+        var bestScore=Int.MIN_VALUE
+        val best=mutableListOf<ChessMove>()
+        for(move in candidates) {
+            val state=snap()
+            raw(move)
+            val score=-search(searchDepth-1,-1000000,1000000)
+            restore(state)
+            if(score>bestScore) { bestScore=score; best.clear(); best.add(move) }
+            else if(score==bestScore) best.add(move)
+        }
+        return best.random()
+    }
+
+    private fun search(depth:Int,alphaStart:Int,beta:Int):Int {
+        if(depth<=0) return evaluate()
+        val movesNow=allLegalMoves()
+        if(movesNow.isEmpty()) return if(check(whiteToMove)) -100000 else 0
+        var alpha=alphaStart
+        var best=Int.MIN_VALUE
+        for(move in movesNow) {
+            val state=snap()
+            raw(move)
+            val score=-search(depth-1,-beta,-alpha)
+            restore(state)
+            if(score>best) best=score
+            if(score>alpha) alpha=score
+            if(alpha>=beta) break
+        }
+        return best
+    }
+
+    private fun evaluate():Int {
+        var score=0
+        for(i in b.indices) {
+            val piece=b[i]
+            if(piece=='.') continue
+            val value=when(piece.uppercaseChar()) {
+                'P' -> 100; 'N' -> 320; 'B' -> 335; 'R' -> 500; 'Q' -> 900; else -> 0
+            }
+            val row=i/8
+            val col=i%8
+            val centerBonus=14-(kotlin.math.abs(3-row)+kotlin.math.abs(3-col))*3
+            val positional=if(piece.uppercaseChar()=='P') (if(piece.isUpperCase()) 6-row else row-1)*5 else centerBonus
+            score += if(piece.isUpperCase()) value+positional else -(value+positional)
+        }
+        return if(whiteToMove) score else -score
+    }
     fun undo():Boolean{if(past.isEmpty())return false;future.add(snap());restore(past.removeAt(past.lastIndex));return true}
     fun redo():Boolean{if(future.isEmpty())return false;past.add(snap());restore(future.removeAt(future.lastIndex));return true}
     private fun raw(m:ChessMove){val p=b[m.from];val target=b[m.to];if(p.uppercaseChar()=='K'){if(p.isUpperCase()){wk=false;wq=false}else{bk=false;bq=false};if(m.castle){when(m.to){62->{b[61]=b[63];b[63]='.'};58->{b[59]=b[56];b[56]='.'};6->{b[5]=b[7];b[7]='.'};2->{b[3]=b[0];b[0]='.'}}}}
@@ -34,7 +115,7 @@ class ChessGame {
         fun add(rr:Int,cc:Int,extra:ChessMove?=null):Boolean{if(rr !in 0..7||cc !in 0..7)return false;val to=rr*8+cc;val q=b[to];if(q=='.')out.add(extra?:ChessMove(from,to))else if(q.isUpperCase()!=white)out.add(extra?:ChessMove(from,to));return q=='.'}
         when(t){'P'->{val d=if(white)-1 else 1;val start=if(white)6 else 1;if(r+d in 0..7&&b[(r+d)*8+c]=='.'){add(r+d,c);if(r==start&&b[(r+2*d)*8+c]=='.')add(r+2*d,c)};for(dc in listOf(-1,1)){val rr=r+d;val cc=c+dc;if(rr in 0..7&&cc in 0..7){val to=rr*8+cc;if(b[to]!='.'&&b[to].isUpperCase()!=white)add(rr,cc)else if(to==ep)out.add(ChessMove(from,to,enPassant=true))}}}
         'N'->for((dr,dc) in listOf(-2 to -1,-2 to 1,-1 to -2,-1 to 2,1 to -2,1 to 2,2 to -1,2 to 1))add(r+dr,c+dc)
-        'K'->{for(dr in -1..1)for(dc in -1..1)if(dr!=0||dc!=0)add(r+dr,c+dc);if(white&&from==60&&!check(true)){if(wk&&b[61]=='.'&&b[62]=='.'&&!attacked(61,false)&&!attacked(62,false))out.add(ChessMove(from,62,castle=true));if(wq&&b[59]=='.'&&b[58]=='.'&&b[57]=='.'&&!attacked(59,false)&&!attacked(58,false))out.add(ChessMove(from,58,castle=true))};if(!white&&from==4&&!check(false)){if(bk&&b[5]=='.'&&b[6]=='.'&&!attacked(5,true)&&!attacked(6,true))out.add(ChessMove(from,6,castle=true));if(bq&&b[3]=='.'&&b[2]=='.'&&b[1]=='.'&&!attacked(3,true)&&!attacked(2,true))out.add(ChessMove(from,2,castle=true))}}
+        'K'->{for(dr in -1..1)for(dc in -1..1)if(dr!=0||dc!=0)add(r+dr,c+dc);if(white&&from==60&&!check(true)){if(wk&&b[63]=='R'&&b[61]=='.'&&b[62]=='.'&&!attacked(61,false)&&!attacked(62,false))out.add(ChessMove(from,62,castle=true));if(wq&&b[56]=='R'&&b[59]=='.'&&b[58]=='.'&&b[57]=='.'&&!attacked(59,false)&&!attacked(58,false))out.add(ChessMove(from,58,castle=true))};if(!white&&from==4&&!check(false)){if(bk&&b[7]=='r'&&b[5]=='.'&&b[6]=='.'&&!attacked(5,true)&&!attacked(6,true))out.add(ChessMove(from,6,castle=true));if(bq&&b[0]=='r'&&b[3]=='.'&&b[2]=='.'&&b[1]=='.'&&!attacked(3,true)&&!attacked(2,true))out.add(ChessMove(from,2,castle=true))}}
         else->{val dirs=when(t){'B'->listOf(-1 to -1,-1 to 1,1 to -1,1 to 1);'R'->listOf(-1 to 0,1 to 0,0 to -1,0 to 1);else->listOf(-1 to -1,-1 to 1,1 to -1,1 to 1,-1 to 0,1 to 0,0 to -1,0 to 1)};for((dr,dc) in dirs){var rr=r+dr;var cc=c+dc;while(rr in 0..7&&cc in 0..7){val empty=add(rr,cc);if(!empty)break;rr+=dr;cc+=dc}}}}
         return out}
     private fun king(white:Boolean)=b.indexOf(if(white)'K' else 'k')
@@ -52,14 +133,14 @@ class ChessGame {
     fun loadFen(fen: String): Boolean {
         return try {
             val fields = fen.trim().split(Regex("\\s+"))
-            require(fields.size >= 4)
+            require(fields.size in 4..6)
             val rows = fields[0].split('/')
             require(rows.size == 8)
             val next = CharArray(64) { '.' }
             for (r in 0..7) {
                 var c = 0
                 for (ch in rows[r]) {
-                    if (ch.isDigit()) {
+                    if (ch in '1'..'8') {
                         c += ch.digitToInt()
                     } else {
                         require(ch in "KQRBNPkqrbnp" && c < 8)
@@ -71,19 +152,27 @@ class ChessGame {
             }
             require(next.count { it == 'K' } == 1 && next.count { it == 'k' } == 1)
             require(fields[1] == "w" || fields[1] == "b")
-            b = next
-            whiteToMove = fields[1] == "w"
-            wk = 'K' in fields[2]
-            wq = 'Q' in fields[2]
-            bk = 'k' in fields[2]
-            bq = 'q' in fields[2]
-            ep = if (fields[3] == "-") -1 else {
+            val rights = fields[2]
+            require(rights == "-" || (rights.all { it in "KQkq" } && rights.toSet().size == rights.length))
+            val nextEp = if (fields[3] == "-") -1 else {
                 require(fields[3].length == 2 && fields[3][0] in 'a'..'h' && fields[3][1] in '1'..'8')
+                require(fields[3][1] == if (fields[1] == "w") '6' else '3')
                 (8 - fields[3][1].digitToInt()) * 8 + (fields[3][0] - 'a')
             }
-            half = fields.getOrNull(4)?.toIntOrNull() ?: 0
-            full = fields.getOrNull(5)?.toIntOrNull() ?: 1
-            require(half >= 0 && full >= 1)
+            val nextHalf = fields.getOrNull(4)?.toIntOrNull() ?: 0
+            val nextFull = fields.getOrNull(5)?.toIntOrNull() ?: 1
+            require(nextHalf >= 0 && nextFull >= 1)
+
+            // Commit parsed data only after every field has passed validation.
+            b = next
+            whiteToMove = fields[1] == "w"
+            wk = 'K' in rights
+            wq = 'Q' in rights
+            bk = 'k' in rights
+            bq = 'q' in rights
+            ep = nextEp
+            half = nextHalf
+            full = nextFull
             past.clear()
             future.clear()
             moves.clear()

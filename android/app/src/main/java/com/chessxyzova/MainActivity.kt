@@ -1,14 +1,12 @@
-package com.chessxy zova
+package com.chessxyzova
 
-import android.annotation.SuppressLint
+import android.app.Activity
 import android.os.Bundle
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.activity.ComponentActivity
 
-class MainActivity : ComponentActivity() {
-    @SuppressLint("SetJavaScriptEnabled")
+class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val web = WebView(this)
@@ -22,6 +20,4 @@ class MainActivity : ComponentActivity() {
         setContentView(web)
         web.loadUrl("file:///android_asset/index.html")
     }
-    @Deprecated("Deprecated in Android")
-    override fun onBackPressed() { setContentView(WebView(this).apply { settings.javaScriptEnabled = true; loadUrl("file:///android_asset/index.html") }) }
 }

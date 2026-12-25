@@ -1,50 +1,24 @@
 # Architecture
 
 ## Overview
-
-Chess XYZ_Ova v1.1-preview is an offline-first Android application. The Android launcher is native Kotlin and does not create a WebView or load a web document.
+Chess XYZ_Ova v1.2-preview is an offline-first native Android chess application. UI, board, bot, rules, and local storage are implemented in Kotlin and Android framework APIs. No WebView, HTML, JavaScript, or network chess service is used.
 
 ## Source map
+- `android/app/src/main/java/com/chessxyzova/MainActivity.kt`: native screen composition, persistent navigation rail, player panels, board, controls, coach card, move history, bot/coach selection, promotion dialog, clipboard, haptics, and local persistence. Contains the custom Canvas chessboard renderer.
+- `android/app/src/main/java/com/chessxyzova/ChessGame.kt`: board state, legal move filtering, check detection, castling, en passant, promotion variants, FEN, undo/redo snapshots, and bounded alpha-beta search with material and positional evaluation.
+- `android/app/src/test/java/com/chessxyzova/ChessGameTest.kt`: JVM regression tests for rules, promotions, history, FEN, and bot state safety.
+- `.github/workflows/android-apk-prerelease.yml`: tests and APK builds on main pushes and pull requests; publishes preview tags as GitHub prereleases.
 
-- `android/app/src/main/java/com/chessxyzova/MainActivity.kt`
-  - Owns the Activity lifecycle and native control layout.
-  - Handles selection, move input, board settings, clipboard, dialogs, haptics, and local persistence.
-  - Contains the custom `ChessBoardView`, which draws the board and pieces with Android Canvas.
-- `android/app/src/main/java/com/chessxyzova/ChessGame.kt`
-  - Owns the board representation, side to move, castling rights, en-passant target, legal move filtering, check detection, terminal-state checks, FEN, and move-history snapshots.
-  - Uses uppercase characters for White and lowercase characters for Black.
-  - Board indexes run from 0 (a8) through 63 (h1).
-- `android/app/src/test/java/com/chessxyzova/ChessGameTest.kt`
-  - JVM regression tests for core rules and state transitions.
-- `.github/workflows/android-apk-prerelease.yml`
-  - Installs Android SDK components, runs tests, builds the debug APK, uploads the artifact, and attaches it to preview releases when a matching tag is pushed.
+## UI design
+The app uses native Android Views and Canvas. The navigation rail keeps core destinations visible while the main scrollable screen prioritizes the board. Player cards, bot selection, coach dialogue, and compact game actions are native controls. The board is drawn locally with original palette and piece rendering.
 
-## Language choices
-
-- Kotlin is the primary implementation language.
-- Android framework APIs are Java APIs called from Kotlin.
-- No JavaScript or HTML is used by the native Android application.
-- No C++ engine is included. C++ would only be introduced for a verified native chess-engine integration, not as an unnecessary language checkbox.
-
-## Move validation
-
-The rules engine generates pseudo-legal moves for the selected piece, applies each candidate to a temporary state, and rejects candidates that leave the moving side's king in check. Special move handling covers castling, en passant, and queen promotion. State snapshots support undo and redo.
+## Chess engine
+Legal moves are generated from pseudo-legal candidates and filtered by king safety. Promotion moves expand into queen, rook, bishop, and knight choices. The bot evaluates material and simple positional bonuses and searches to a bounded depth using alpha-beta pruning. Search snapshots are restored after each candidate so analysis does not mutate the visible game.
 
 ## Persistence and privacy
-
-The current position is saved locally through Android SharedPreferences. FEN import is validated before the board is replaced. The Android manifest does not request internet access. No account, analytics, or remote model service is used by this native preview.
+The current position is saved locally through Android SharedPreferences. FEN import validates the board before replacing the current position. Core gameplay requires no internet permission, account, or remote model.
 
 ## Build configuration
-
-- JDK 17
-- Android Gradle Plugin 8.7.3
-- Kotlin 2.0.21
-- Gradle 8.9
-- compileSdk 35
-- targetSdk 35
-- minSdk 23
-- Debug APK output: `app/build/outputs/apk/debug/app-debug.apk`
-
-## Known engine boundaries
-
-The engine is a compact standard-chess implementation, not a tournament-certified engine. It does not currently implement threefold repetition, the 50-move rule, insufficient-material adjudication, underpromotion choice, full SAN disambiguation, or search-based bot play.
+- JDK 17; Android Gradle Plugin 8.7.3; Kotlin 2.0.21; Gradle 8.9.
+- compileSdk 35; targetSdk 35; minSdk 23.
+- Preview version 1.2.

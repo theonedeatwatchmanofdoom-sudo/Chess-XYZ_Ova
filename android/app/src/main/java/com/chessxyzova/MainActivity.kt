@@ -246,8 +246,14 @@ class MainActivity : Activity() {
             }
             .setPositiveButton("Save mod") { _, _ ->
                 val edited = source.copy(name = name.text.toString().ifBlank { "Untitled mod" }, description = description.text.toString(), startingFen = fen.text.toString(), allKings = allKings.isChecked, noCheck = noCheck.isChecked)
-                modStore.save(modStore.load().filterNot { it.id == edited.id } + edited); activeMod = edited; game.setMod(edited)
-                if (game.loadFen(edited.startingFen)) { selected = -1; targets = emptyList(); refresh() }; toast("Saved " + edited.name)
+                val validator = ChessGame().apply { setMod(edited) }
+                if (!validator.loadFen(edited.startingFen)) { toast("Invalid FEN. Mod was not saved or activated."); return@setPositiveButton }
+                modStore.save(modStore.load().filterNot { it.id == edited.id } + edited)
+                activeMod = edited
+                game.setMod(edited)
+                game.loadFen(edited.startingFen)
+                selected = -1; targets = emptyList(); refresh()
+                toast("Saved " + edited.name)
             }.show()
     }
 

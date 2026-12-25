@@ -44,6 +44,7 @@
 43. All Kings and No Check rule presets.
 44. Mod JSON import and export for sharing or editing definitions.
 45. Custom piece movement is handled by the Kotlin chess rules engine.
+46. Plain-language rule descriptions map supported movement and immunity phrases to known presets (offline; not a cloud AI model).
 
 ## Tools and storage
 29. FEN export and clipboard copy.

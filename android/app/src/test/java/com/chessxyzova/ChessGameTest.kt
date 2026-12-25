@@ -116,4 +116,20 @@ class ChessGameTest {
         assertTrue(51 in destinations)
         assertTrue(43 in destinations)
     }
+
+    @Test fun pawnCannotCaptureUncapturableCustomPiece() {
+        val game=ChessGame()
+        val mod=ChessMod("immune","Immune piece","", "4k3/8/8/1a6/P7/8/8/4K3 w - - 0 1",
+            pieces=listOf(ModPiece("Immortal",'A',"✦","KNIGHT_JUMP",true)))
+        game.setMod(mod)
+        assertTrue(game.loadFen(mod.startingFen))
+        assertFalse(game.legalMoves(32).any { it.to==25 })
+    }
+
+    @Test fun invalidFenCountersAreRejectedWithoutChangingPosition() {
+        val game=ChessGame()
+        val before=game.fen()
+        assertFalse(game.loadFen("4k3/8/8/8/8/8/8/4K3 w - - nope 1"))
+        assertEquals(before,game.fen())
+    }
 }

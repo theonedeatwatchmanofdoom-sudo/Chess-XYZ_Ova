@@ -14,6 +14,17 @@ Preview builds are published on the GitHub [Releases page](https://github.com/th
 - Promotion dialog lets the player choose queen, rook, bishop, or knight.
 - Undo/redo, new game, local two-player mode, move history, hints, haptics, FEN import/export, PGN-style export, and local save/restore.
 
+## Mod Lab and custom creations
+- Create, save, select and edit local mods.
+- Edit custom starting positions with validated FEN.
+- Create up to 26 named and iconed custom piece types per mod.
+- Give custom pieces their own movement from 13 presets: king, queen, rook, bishop, knight, Amazon, Archbishop, Chancellor, Ferz, Wazir, Alfil, Dabbaba and Super Knight.
+- Add the uncapturable ability to custom pieces.
+- Drag movement blocks into the piece builder, or tap a block to select it.
+- Export and import mod definitions as JSON code.
+- Starter rulesets include Classic Chess, All Kings and No Check.
+- Mods are stored locally on the device; no account or network permission is needed.
+
 ## Native technology
 Kotlin and Android framework APIs power the activity, UI, board, chess engine, dialogs, and local storage. No WebView, HTML, JavaScript runtime, or network chess service is used.
 

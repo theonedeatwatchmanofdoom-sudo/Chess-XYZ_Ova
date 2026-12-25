@@ -6,6 +6,9 @@ on:
       - main
     tags:
       - 'v*-preview'
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -60,12 +63,12 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug
 
       - name: Name preview APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk Chess-XYZ_Ova-v1.1-preview.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Chess-XYZ_Ova-v1.2-preview.apk
 
       - name: Upload APK as workflow artifact
         uses: actions/upload-artifact@v6
         with:
-          name: Chess-XYZ_Ova-v1.1-preview-debug-apk
+          name: Chess-XYZ_Ova-v1.2-preview-debug-apk
           path: Chess-XYZ_Ova-v1.1-preview.apk
           if-no-files-found: error
           retention-days: 30
@@ -75,7 +78,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: Chess XYZ_Ova ${{ github.ref_name }}
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.1-preview' }}
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.2-preview' }}
           target_commitish: main
           prerelease: true
           generate_release_notes: true

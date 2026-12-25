@@ -49,6 +49,49 @@ class ChessGame {
     fun isStalemate()=!isCheck()&&allLegalMoves().isEmpty()
     fun status()=when{isCheckmate()->"Checkmate — ${if(whiteToMove)"White" else "Black"} is mated";isStalemate()->"Draw — stalemate";isCheck()->"${if(whiteToMove)"White" else "Black"} to move · Check";else->"${if(whiteToMove)"White" else "Black"} to move"}
     fun fen():String{val rows=(0..7).joinToString("/"){r->var e=0;buildString{for(c in 0..7){val p=b[r*8+c];if(p=='.')e++ else{if(e>0){append(e);e=0};append(p)}};if(e>0)append(e)}};val castle=buildString{if(wk)append('K');if(wq)append('Q');if(bk)append('k');if(bq)append('q')};return "$rows ${if(whiteToMove)"w" else "b"} ${castle.ifEmpty{"-"}} ${if(ep<0)"-" else squareName(ep)} $half $full"}
-    fun loadFen(fen:String):Boolean{try{val a=fen.trim().split(Regex("\\s+"));require(a.size>=4);val rows=a[0].split('/');require(rows.size==8);val next=CharArray(64){'.'};for(r in 0..7){var c=0;for(ch in rows[r]){if(ch.isDigit())c+=ch.digitToInt()else{require(ch in "KQRBNPkqrbnp"&&c<8);next[r*8+c++]=ch}};require(c==8)};require(next.count{it=='K'}==1&&next.count{it=='k'}==1);b=next;whiteToMove=a[1]=="w";wk='K'in a[2];wq='Q'in a[2];bk='k'in a[2];bq='q'in a[2];ep=if(a[3]=="-")-1 else(8-a[3][1].digitToInt())*8+(a[3][0]-'a');half=a.getOrNull(4)?.toIntOrNull()?:0;full=a.getOrNull(5)?.toIntOrNull()?:1;past.clear();future.clear();moves.clear();lastMove=null;return true}catch(_:Exception){return false}}
+    fun loadFen(fen: String): Boolean {
+        return try {
+            val fields = fen.trim().split(Regex("\\s+"))
+            require(fields.size >= 4)
+            val rows = fields[0].split('/')
+            require(rows.size == 8)
+            val next = CharArray(64) { '.' }
+            for (r in 0..7) {
+                var c = 0
+                for (ch in rows[r]) {
+                    if (ch.isDigit()) {
+                        c += ch.digitToInt()
+                    } else {
+                        require(ch in "KQRBNPkqrbnp" && c < 8)
+                        next[r * 8 + c] = ch
+                        c++
+                    }
+                }
+                require(c == 8)
+            }
+            require(next.count { it == 'K' } == 1 && next.count { it == 'k' } == 1)
+            require(fields[1] == "w" || fields[1] == "b")
+            b = next
+            whiteToMove = fields[1] == "w"
+            wk = 'K' in fields[2]
+            wq = 'Q' in fields[2]
+            bk = 'k' in fields[2]
+            bq = 'q' in fields[2]
+            ep = if (fields[3] == "-") -1 else {
+                require(fields[3].length == 2 && fields[3][0] in 'a'..'h' && fields[3][1] in '1'..'8')
+                (8 - fields[3][1].digitToInt()) * 8 + (fields[3][0] - 'a')
+            }
+            half = fields.getOrNull(4)?.toIntOrNull() ?: 0
+            full = fields.getOrNull(5)?.toIntOrNull() ?: 1
+            require(half >= 0 && full >= 1)
+            past.clear()
+            future.clear()
+            moves.clear()
+            lastMove = null
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
     fun pgn()=moves.mapIndexed{i,m->if(i%2==0)"${i/2+1}. $m" else m}.joinToString(" ")
 }

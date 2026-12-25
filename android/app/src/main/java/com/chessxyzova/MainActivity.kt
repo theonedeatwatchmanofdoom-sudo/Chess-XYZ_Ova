@@ -42,7 +42,7 @@ class MainActivity : Activity() {
         row(root,"FLIP BOARD" to {flipped=!flipped;refresh()},"HINT" to {hint()},"BOT MOVE" to {botMove()})
         row(root,"COPY FEN" to {copy(game.fen(),"FEN copied")},"IMPORT FEN" to {importFen()},"EXPORT PGN" to {copy(game.pgn(),"PGN copied")})
         row(root,"SAVE" to {prefs.edit().putString("saved_fen",game.fen()).apply();toast("Saved on this device")},"LOAD" to {loadSaved()},"THEME" to {theme=(theme+1)%4;refresh()})
-        row(root,"COORDINATES" to {coordinates=!coordinates;refresh()},"LEGAL TARGETS" to {showTargets=!showTargets;refresh()},"SOUND" to {sound=!sound;toast(if(sound)"Feedback on" else "Feedback off")})
+        row(root,"COORDINATES" to {coordinates=!coordinates;refresh()},"LEGAL TARGETS" to {showTargets=!showTargets;refresh()},"HAPTICS" to {sound=!sound;toast(if(sound)"Haptic feedback on" else "Haptic feedback off")})
         root.addView(TextView(this).apply{text="MOVE HISTORY";textSize=12f;typeface=Typeface.DEFAULT_BOLD;setTextColor(0xFF9FB0BE.toInt());setPadding(0,dp(14),0,dp(5))})
         history=TextView(this).apply{textSize=14f;setTextColor(0xFFD7E0E8.toInt());setPadding(dp(10),dp(10),dp(10),dp(10));setBackgroundColor(0xFF1A2732.toInt())};root.addView(history)
         fenLabel=TextView(this).apply{textSize=10f;setTextColor(0xFF7F929F.toInt());setPadding(0,dp(8),0,0)};root.addView(fenLabel)

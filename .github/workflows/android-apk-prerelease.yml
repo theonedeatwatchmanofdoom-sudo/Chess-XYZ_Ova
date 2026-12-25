@@ -63,13 +63,13 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug
 
       - name: Name preview APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk Chess-XYZ_Ova-v1.3-preview.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Chess-XYZ_Ova-v1.4-preview.apk
 
       - name: Upload APK as workflow artifact
         uses: actions/upload-artifact@v6
         with:
-          name: Chess-XYZ_Ova-v1.3-preview-debug-apk
-          path: Chess-XYZ_Ova-v1.3-preview.apk
+          name: Chess-XYZ_Ova-v1.4-preview-debug-apk
+          path: Chess-XYZ_Ova-v1.4-preview.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -78,9 +78,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: Chess XYZ_Ova ${{ github.ref_name }}
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.3-preview' }}
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.4-preview' }}
           target_commitish: main
           prerelease: true
           generate_release_notes: true
-          files: Chess-XYZ_Ova-v1.3-preview.apk
+          files: Chess-XYZ_Ova-v1.4-preview.apk
           fail_on_unmatched_files: true

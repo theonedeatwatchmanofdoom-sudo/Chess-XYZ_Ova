@@ -225,7 +225,7 @@ class MainActivity : Activity() {
         val fen = EditText(this).apply { hint = "Starting position (FEN)"; setText(source.startingFen); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE }
         val allKings = CheckBox(this).apply { text = "ALL KINGS · every piece moves one square in any direction"; isChecked = source.allKings; setTextColor(0xFFE7EDF1.toInt()) }
         val noCheck = CheckBox(this).apply { text = "NO CHECK · disable check and checkmate restrictions"; isChecked = source.noCheck; setTextColor(0xFFE7EDF1.toInt()) }
-        val pieceList = TextView(this).apply { setTextColor(0xFFB6DCC8.toInt()); text = "CUSTOM PIECES (" + source.pieces.size + "/26)\n" + source.pieces.joinToString("\n") { it.icon + " " + it.name + " [" + it.symbol + "] · " + it.movement + if (it.uncapturable) " · IMMUNE" else "" } }
+        val pieceList = TextView(this).apply { setTextColor(0xFFB6DCC8.toInt()); text = "CUSTOM PIECES (" + source.pieces.size + "/40)\n" + source.pieces.joinToString("\n") { it.icon + " " + it.name + " [" + it.symbol + "] · " + it.movement + if (it.uncapturable) " · IMMUNE" else "" } }
         val addPiece = Button(this).apply { text = "＋ Add custom piece"; setOnClickListener { editPiece(source) } }
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), dp(8)); addView(name); addView(description); addView(fen); addView(allKings); addView(noCheck); addView(pieceList); addView(addPiece) }
         AlertDialog.Builder(this).setTitle("Mod Workshop").setView(ScrollView(this).apply { addView(content) }).setNegativeButton("Cancel", null)
@@ -250,7 +250,7 @@ class MainActivity : Activity() {
 
     private fun editPiece(mod: ChessMod) {
         val name = EditText(this).apply { hint = "Piece name"; setText("My piece") }
-        val symbol = EditText(this).apply { hint = "Unique letter A-Z (not K Q R B N P)"; setText("A"); filters = arrayOf(android.text.InputFilter.LengthFilter(1)) }
+        val symbol = EditText(this).apply { hint = "Unique letter A-Z or Greek (not K Q R B N P)"; setText("A"); filters = arrayOf(android.text.InputFilter.LengthFilter(1)) }
         val icon = EditText(this).apply { hint = "Piece icon (emoji or symbol)"; setText("✦") }
         val ruleDescription = EditText(this).apply { hint = "Describe the piece: e.g. moves like a queen and knight; cannot be captured" }
         val labels = listOf("Knight jump" to "KNIGHT_JUMP","King step" to "KING_STEP","Queen slide" to "QUEEN_SLIDE","Rook slide" to "ROOK_SLIDE","Bishop slide" to "BISHOP_SLIDE","Amazon" to "AMAZON","Archbishop" to "ARCHBISHOP","Chancellor" to "CHANCELLOR","Ferz" to "FERZ","Wazir" to "WAZIR","Alfil" to "ALFIL","Dabbaba" to "DABBABA","Super Knight" to "SUPER_KNIGHT")
@@ -291,11 +291,11 @@ class MainActivity : Activity() {
             addView(dropZone); addView(immune)
         }
         AlertDialog.Builder(this).setTitle("Piece Creator")
-            .setMessage("Create a named, iconed piece with custom movement and a special ability. Each mod can hold up to 26 custom symbols.")
+            .setMessage("Create a named, iconed piece with custom movement and a special ability. Each mod can hold up to 40 custom symbols, including Greek letters.")
             .setView(ScrollView(this).apply { addView(content) }).setNegativeButton("Cancel", null)
             .setPositiveButton("Add piece") { _, _ ->
                 val s = symbol.text.toString().uppercase().firstOrNull()
-                if (s == null || s.code !in 65..90 || s in "KQRBNP") { toast("Choose an unused letter other than K, Q, R, B, N or P"); return@setPositiveButton }
+                if (s == null || !s.isLetter() || s in "KQRBNP") { toast("Choose an unused letter other than K, Q, R, B, N or P"); return@setPositiveButton }
                 val ruleText = ruleDescription.text.toString().trim()
                 val normalized = ruleText.lowercase()
                 val inferred = when {
@@ -313,7 +313,7 @@ class MainActivity : Activity() {
                 }
                 val immunity = immune.isChecked || "uncapturable" in normalized || "cannot be captured" in normalized || "immune" in normalized
                 val piece = ModPiece(name.text.toString().ifBlank { "Custom piece" }, s, icon.text.toString().ifBlank { "✦" }, inferred, immunity, ruleText)
-                val updated = mod.copy(pieces = (mod.pieces.filterNot { it.symbol == s } + piece).take(26))
+                val updated = mod.copy(pieces = (mod.pieces.filterNot { it.symbol == s } + piece).take(40))
                 activeMod = updated; game.setMod(updated); modStore.save(modStore.load().filterNot { it.id == updated.id } + updated)
                 refresh(); toast(piece.name + " added to " + updated.name); handler.post { editMod(updated) }
             }.show()
@@ -331,7 +331,7 @@ class MainActivity : Activity() {
             .setPositiveButton("Import") { _, _ ->
                 try {
                     val imported = ChessMod.fromJson(org.json.JSONObject(input.text.toString()))
-                    require(imported.name.isNotBlank() && imported.pieces.size <= 26)
+                    require(imported.name.isNotBlank() && imported.pieces.size <= 40)
                     val old = activeMod
                     game.setMod(imported)
                     if (!game.loadFen(imported.startingFen)) { game.setMod(old); throw IllegalArgumentException("Invalid starting FEN") }

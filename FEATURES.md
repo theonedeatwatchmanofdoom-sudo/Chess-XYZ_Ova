@@ -34,6 +34,18 @@
 27. Optional legal destination markers.
 28. Haptic feedback toggle.
 
+## Mod Lab and custom rules
+37. Persistent local mod library with create, save, select, and edit flows.
+38. Validated FEN board-position editor for custom setups.
+39. Custom piece creator with a name, unique symbol, and icon.
+40. Thirteen movement presets, including compound fairy pieces and extended knight jumps.
+41. Drag-and-drop movement blocks and tap-to-select fallback.
+42. Uncapturable ability for custom pieces.
+43. All Kings and No Check rule presets.
+44. Mod JSON import and export for sharing or editing definitions.
+45. Custom piece movement is handled by the Kotlin chess rules engine.
+46. Plain-language rule descriptions map supported movement and immunity phrases to known presets (offline; not a cloud AI model).
+
 ## Tools and storage
 29. FEN export and clipboard copy.
 30. FEN import with validation.

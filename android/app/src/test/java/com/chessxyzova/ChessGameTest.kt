@@ -88,4 +88,32 @@ class ChessGameTest {
         val game=ChessGame()
         assertFalse(game.loadFen("not a fen"))
     }
+    @Test fun customKnightPieceUsesItsOwnMovement() {
+        val game=ChessGame()
+        val mod=ChessMod("test","Test","", "4k3/8/8/8/8/8/8/A3K3 w - - 0 1",
+            pieces=listOf(ModPiece("Rider",'A',"✦","KNIGHT_JUMP")))
+        game.setMod(mod)
+        assertTrue(game.loadFen(mod.startingFen))
+        val destinations=game.legalMoves(56).map { it.to }.toSet()
+        assertTrue(41 in destinations)
+        assertTrue(50 in destinations)
+        assertFalse(48 in destinations)
+    }
+    @Test fun uncapturableCustomPieceCannotBeTaken() {
+        val game=ChessGame()
+        val mod=ChessMod("test","Test","", "r3k3/8/8/8/8/8/A7/4K3 b - - 0 1",
+            pieces=listOf(ModPiece("Immortal",'A',"✦","KNIGHT_JUMP",true)))
+        game.setMod(mod)
+        assertTrue(game.loadFen(mod.startingFen))
+        assertFalse(game.legalMoves(0).any { it.to==48 })
+    }
+    @Test fun allKingsModeMakesPawnsMoveLikeKings() {
+        val game=ChessGame()
+        val mod=ChessMod("all","All Kings","","4k3/8/8/8/8/8/4P3/4K3 w - - 0 1",allKings=true)
+        game.setMod(mod)
+        assertTrue(game.loadFen(mod.startingFen))
+        val destinations=game.legalMoves(52).map { it.to }.toSet()
+        assertTrue(51 in destinations)
+        assertTrue(43 in destinations)
+    }
 }

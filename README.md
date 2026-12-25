@@ -1,6 +1,6 @@
 # Chess XYZ_Ova
 
-**Chess XYZ_Ova v1.2-preview** is a native Android chess app written in Kotlin. This release adds a redesigned game screen, persistent side navigation, selectable opponents, coach dialogue, and a promotion chooser.
+**Chess XYZ_Ova v1.3-preview** is a native Android chess app written in Kotlin. This release adds a redesigned game screen, persistent side navigation, selectable opponents, coach dialogue, and a promotion chooser.
 
 ## Get the APK
 Preview builds are published on the GitHub [Releases page](https://github.com/theonedeatwatchmanofdoom-sudo/Chess-XYZ_Ova/releases) after the release workflow completes. Successful Actions builds also upload temporary APK artifacts. Preview APKs are debug-signed and are not Google Play releases.
@@ -13,6 +13,18 @@ Preview builds are published on the GitHub [Releases page](https://github.com/th
 - Three selectable fictional coaches with custom icons, specialties, greetings, move reactions, and contextual tips.
 - Promotion dialog lets the player choose queen, rook, bishop, or knight.
 - Undo/redo, new game, local two-player mode, move history, hints, haptics, FEN import/export, PGN-style export, and local save/restore.
+
+## Mod Lab and custom creations
+- Create, save, select and edit local mods.
+- Edit custom starting positions with validated FEN.
+- Create up to 26 named and iconed custom piece types per mod.
+- Give custom pieces their own movement from 13 presets: king, queen, rook, bishop, knight, Amazon, Archbishop, Chancellor, Ferz, Wazir, Alfil, Dabbaba and Super Knight.
+- Add the uncapturable ability to custom pieces.
+- Drag movement blocks into the piece builder, or tap a block to select it.
+- Describe supported piece rules in plain language; the offline phrase interpreter maps recognized movement and immunity phrases to safe rule presets. Arbitrary AI-generated rules are not yet supported.
+- Export and import mod definitions as JSON code.
+- Starter rulesets include Classic Chess, All Kings and No Check.
+- Mods are stored locally on the device; no account or network permission is needed.
 
 ## Native technology
 Kotlin and Android framework APIs power the activity, UI, board, chess engine, dialogs, and local storage. No WebView, HTML, JavaScript runtime, or network chess service is used.

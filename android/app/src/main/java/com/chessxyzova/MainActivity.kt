@@ -315,7 +315,7 @@ class MainActivity : Activity() {
                 val piece = ModPiece(name.text.toString().ifBlank { "Custom piece" }, s, icon.text.toString().ifBlank { "✦" }, inferred, immunity, ruleText)
                 val updated = mod.copy(pieces = (mod.pieces.filterNot { it.symbol == s } + piece).take(26))
                 activeMod = updated; game.setMod(updated); modStore.save(modStore.load().filterNot { it.id == updated.id } + updated)
-                refresh(); toast(piece.name + " added to " + updated.name)
+                refresh(); toast(piece.name + " added to " + updated.name); handler.post { editMod(updated) }
             }.show()
     }
 
@@ -414,6 +414,7 @@ class MainActivity : Activity() {
             game.isCheck() -> "${if (game.whiteToMove) "White" else "Black"} to move · Check!"
             else -> "${if (game.whiteToMove) "White" else "Black"} to move"
         }
+        if (activeMod != null && activeMod!!.id != "classic") status.text = status.text.toString() + "  ·  " + activeMod!!.name
         history.text = if (game.moves.isEmpty()) "Your moves will appear here." else game.moves.mapIndexed { i, move ->
             if (i % 2 == 0) "${i / 2 + 1}. $move" else move
         }.joinToString("     ")

@@ -17,6 +17,7 @@ import android.os.Vibrator
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.*
 import android.text.InputType
 import kotlin.math.min
@@ -29,6 +30,9 @@ class MainActivity : Activity() {
     private lateinit var botSummary: TextView
     private lateinit var coachSummary: TextView
     private lateinit var coachQuote: TextView
+    private lateinit var opponentAvatarView: TextView
+    private lateinit var opponentNameView: TextView
+    private lateinit var opponentDetailView: TextView
     private var selected = -1
     private var targets = emptyList<ChessMove>()
     private var flipped = false
@@ -107,6 +111,7 @@ class MainActivity : Activity() {
         brand.addView(label("CHESS XYZ", 19f, 0xFFF2F5F7.toInt(), true))
         brand.addView(label("PLAY • LEARN • IMPROVE", 9f, 0xFF81919E.toInt(), true))
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(pill("🧩 MOD LAB", 0xFF29443A.toInt(), 0xFFC8EBD6.toInt()) { openModLab() }, LinearLayout.LayoutParams(-2, dp(42)))
         header.addView(pill("⋯", 0xFF26333D.toInt(), 0xFFE3EAF0.toInt()) { showMore() }, LinearLayout.LayoutParams(dp(46), dp(42)))
         page.addView(header)
         page.addView(space(12))
@@ -186,9 +191,10 @@ class MainActivity : Activity() {
     }
 
     private fun openModLab() {
-        val items = arrayOf("My Mods · " + modStore.load().size + " saved", "Built-in rule sets", "Create a new mod", "Edit active mod", "Board & position editor", "Create custom piece", "Export active mod code", "Import mod code")
-        AlertDialog.Builder(this).setTitle("🧩 Mod Lab")
-            .setMessage("Build your own chess universe: custom positions, named pieces, unique movement and special abilities.")
+        val items = arrayOf("OPEN MY MODS · " + modStore.load().size + " saved", "Browse built-in rule sets", "CREATE A NEW MOD", "Edit active mod", "Board & position editor", "Create custom piece", "Export active mod code", "Import mod code")
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("🧩 MOD LAB WORKSHOP")
+            .setMessage("Choose a workshop tool. Your mods are saved locally on this device.")
             .setItems(items) { _, which -> when(which) {
                 0 -> chooseSavedMod()
                 1 -> chooseBuiltInMod()
@@ -198,7 +204,11 @@ class MainActivity : Activity() {
                 5 -> editPiece(activeMod ?: modStore.builtIns().first())
                 6 -> exportModCode()
                 7 -> importModCode()
-            }}.setNegativeButton("Close", null).show()
+            }}
+            .setNegativeButton("Close", null)
+            .create()
+        dialog.setOnShowListener { dialog.window?.setLayout((resources.displayMetrics.widthPixels * 0.92f).toInt(), -2) }
+        dialog.show()
     }
 
     private fun chooseSavedMod() {
@@ -237,8 +247,14 @@ class MainActivity : Activity() {
             }
             .setPositiveButton("Save mod") { _, _ ->
                 val edited = source.copy(name = name.text.toString().ifBlank { "Untitled mod" }, description = description.text.toString(), startingFen = fen.text.toString(), allKings = allKings.isChecked, noCheck = noCheck.isChecked)
-                modStore.save(modStore.load().filterNot { it.id == edited.id } + edited); activeMod = edited; game.setMod(edited)
-                if (game.loadFen(edited.startingFen)) { selected = -1; targets = emptyList(); refresh() }; toast("Saved " + edited.name)
+                val validator = ChessGame().apply { setMod(edited) }
+                if (!validator.loadFen(edited.startingFen)) { toast("Invalid FEN. Mod was not saved or activated."); return@setPositiveButton }
+                modStore.save(modStore.load().filterNot { it.id == edited.id } + edited)
+                activeMod = edited
+                game.setMod(edited)
+                game.loadFen(edited.startingFen)
+                selected = -1; targets = emptyList(); refresh()
+                toast("Saved " + edited.name)
             }.show()
     }
 
@@ -356,8 +372,11 @@ class MainActivity : Activity() {
         }
         card.addView(avatar, LinearLayout.LayoutParams(dp(42), dp(42)))
         val details = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), 0, 0, 0) }
-        details.addView(label(name, 14f, 0xFFF0F4F6.toInt(), true))
-        details.addView(label(detail, 11f, 0xFF91A1AC.toInt(), false))
+        val nameView = label(name, 14f, 0xFFF0F4F6.toInt(), true)
+        val detailView = label(detail, 11f, 0xFF91A1AC.toInt(), false)
+        details.addView(nameView)
+        details.addView(detailView)
+        if (opponent) { opponentAvatarView = avatar; opponentNameView = nameView; opponentDetailView = detailView }
         card.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
         card.addView(label(if (opponent) "CHANGE  ›" else "● ONLINE", 9f, if (opponent) 0xFF9ED5B5.toInt() else 0xFF82BFA0.toInt(), true))
         return card
@@ -369,11 +388,14 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(0, dp(10), 0, dp(10))
             isClickable = true
+            isFocusable = true
+            descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            contentDescription = title
             setOnClickListener { action() }
         }
-        item.addView(label(icon, 21f, 0xFFB5C2CA.toInt(), true).apply { gravity = Gravity.CENTER })
-        item.addView(label(title, 9f, 0xFF8999A4.toInt(), true).apply { gravity = Gravity.CENTER; setPadding(0, dp(3), 0, 0) })
-        parent.addView(item, LinearLayout.LayoutParams(-1, dp(62)))
+        item.addView(label(icon, 21f, 0xFFB5C2CA.toInt(), true).apply { gravity = Gravity.CENTER; isClickable = false })
+        item.addView(label(title, 9f, 0xFF8999A4.toInt(), true).apply { gravity = Gravity.CENTER; isClickable = false; setPadding(0, dp(3), 0, 0) })
+        parent.addView(item, LinearLayout.LayoutParams(-1, dp(68)))
     }
 
     private fun label(value: String, size: Float, color: Int, bold: Boolean): TextView =
@@ -418,6 +440,9 @@ class MainActivity : Activity() {
         history.text = if (game.moves.isEmpty()) "Your moves will appear here." else game.moves.mapIndexed { i, move ->
             if (i % 2 == 0) "${i / 2 + 1}. $move" else move
         }.joinToString("     ")
+        opponentAvatarView.text = bots[botIndex].icon
+        opponentNameView.text = bots[botIndex].name
+        opponentDetailView.text = "${bots[botIndex].style} · Level ${bots[botIndex].level}"
         botSummary.text = "OPPONENT  ${bots[botIndex].icon} ${bots[botIndex].name}  ·  ${bots[botIndex].style}  ·  Search depth ${bots[botIndex].level}"
         coachSummary.text = "${coaches[coachIndex].icon}  ${coaches[coachIndex].name} · ${coaches[coachIndex].specialty}"
         coachQuote.text = coachDialogue

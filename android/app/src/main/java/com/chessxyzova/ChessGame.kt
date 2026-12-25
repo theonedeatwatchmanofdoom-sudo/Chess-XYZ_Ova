@@ -7,6 +7,11 @@ data class ChessMove(val from:Int,val to:Int,val promotion:Char='Q',val enPassan
 private fun squareName(i:Int) = "${'a'+i%8}${8-i/8}"
 
 class ChessGame {
+    private var activeMod: ChessMod? = null
+    fun setMod(mod: ChessMod?) { activeMod = mod }
+    fun pieceGlyph(piece: Char): String = activeMod?.pieces?.firstOrNull { it.symbol == piece.uppercaseChar() }?.icon ?: piece.toString()
+    private fun isUncapturable(piece: Char): Boolean = activeMod?.pieces?.firstOrNull { it.symbol == piece.uppercaseChar() }?.uncapturable == true
+
     private var b=CharArray(64){'.'}
     var whiteToMove=true; private set
     private var wk=true; private var wq=true; private var bk=true; private var bq=true
@@ -30,7 +35,7 @@ class ChessGame {
         return candidates.filter { move ->
             val state=snap()
             raw(move)
-            val legal=!check(!whiteToMove)
+            val legal=activeMod?.let { it.allKings || it.noCheck } == true || !check(!whiteToMove)
             restore(state)
             legal
         }
@@ -112,7 +117,23 @@ class ChessGame {
         b[m.to]=if(p.uppercaseChar()=='P'&&(m.to/8==0||m.to/8==7)){if(p.isUpperCase())m.promotion else m.promotion.lowercaseChar()}else p;b[m.from]='.'
         ep=if(p.uppercaseChar()=='P'&&kotlin.math.abs(m.to-m.from)==16)(m.from+m.to)/2 else -1;half=if(p.uppercaseChar()=='P'||target!='.')0 else half+1;if(!whiteToMove)full++;whiteToMove=!whiteToMove}
     private fun pseudo(from:Int):List<ChessMove>{val p=b[from];val white=p.isUpperCase();val t=p.uppercaseChar();val r=from/8;val c=from%8;val out=mutableListOf<ChessMove>()
-        fun add(rr:Int,cc:Int,extra:ChessMove?=null):Boolean{if(rr !in 0..7||cc !in 0..7)return false;val to=rr*8+cc;val q=b[to];if(q=='.')out.add(extra?:ChessMove(from,to))else if(q.isUpperCase()!=white)out.add(extra?:ChessMove(from,to));return q=='.'}
+        fun add(rr:Int,cc:Int,extra:ChessMove?=null):Boolean{if(rr !in 0..7||cc !in 0..7)return false;val to=rr*8+cc;val q=b[to];if(q=='.')out.add(extra?:ChessMove(from,to))else if(q.isUpperCase()!=white && !isUncapturable(q))out.add(extra?:ChessMove(from,to));return q=='.'}
+        if (activeMod?.allKings == true) { for(dr in -1..1)for(dc in -1..1)if(dr!=0||dc!=0)add(r+dr,c+dc);return out }
+        val custom=activeMod?.pieces?.firstOrNull{it.symbol==t}
+        if(custom!=null){
+            val orth=listOf(-1 to 0,1 to 0,0 to -1,0 to 1);val diag=listOf(-1 to -1,-1 to 1,1 to -1,1 to 1)
+            val knight=listOf(-2 to -1,-2 to 1,-1 to -2,-1 to 2,1 to -2,1 to 2,2 to -1,2 to 1)
+            fun slide(ds:List<Pair<Int,Int>>){for((dr,dc) in ds){var rr=r+dr;var cc=c+dc;while(rr in 0..7&&cc in 0..7){if(!add(rr,cc))break;rr+=dr;cc+=dc}}}
+            fun jump(ds:List<Pair<Int,Int>>){for((dr,dc) in ds)add(r+dr,c+dc)}
+            when(custom.movement){
+                "KING_STEP"->jump(orth+diag);"QUEEN_SLIDE"->slide(orth+diag);"ROOK_SLIDE"->slide(orth);"BISHOP_SLIDE"->slide(diag)
+                "KNIGHT_JUMP"->jump(knight);"AMAZON"->{slide(orth+diag);jump(knight)};"ARCHBISHOP"->{slide(diag);jump(knight)};"CHANCELLOR"->{slide(orth);jump(knight)}
+                "FERZ"->jump(diag);"WAZIR"->jump(orth);"ALFIL"->jump(listOf(-2 to -2,-2 to 2,2 to -2,2 to 2))
+                "DABBABA"->jump(listOf(-2 to 0,2 to 0,0 to -2,0 to 2))
+                "SUPER_KNIGHT"->jump(knight+listOf(-3 to -1,-3 to 1,3 to -1,3 to 1,-1 to -3,1 to -3,-1 to 3,1 to 3))
+                else->jump(knight)
+            };return out
+        }
         when(t){'P'->{val d=if(white)-1 else 1;val start=if(white)6 else 1;if(r+d in 0..7&&b[(r+d)*8+c]=='.'){add(r+d,c);if(r==start&&b[(r+2*d)*8+c]=='.')add(r+2*d,c)};for(dc in listOf(-1,1)){val rr=r+d;val cc=c+dc;if(rr in 0..7&&cc in 0..7){val to=rr*8+cc;if(b[to]!='.'&&b[to].isUpperCase()!=white)add(rr,cc)else if(to==ep)out.add(ChessMove(from,to,enPassant=true))}}}
         'N'->for((dr,dc) in listOf(-2 to -1,-2 to 1,-1 to -2,-1 to 2,1 to -2,1 to 2,2 to -1,2 to 1))add(r+dr,c+dc)
         'K'->{for(dr in -1..1)for(dc in -1..1)if(dr!=0||dc!=0)add(r+dr,c+dc);if(white&&from==60&&!check(true)){if(wk&&b[63]=='R'&&b[61]=='.'&&b[62]=='.'&&!attacked(61,false)&&!attacked(62,false))out.add(ChessMove(from,62,castle=true));if(wq&&b[56]=='R'&&b[59]=='.'&&b[58]=='.'&&b[57]=='.'&&!attacked(59,false)&&!attacked(58,false))out.add(ChessMove(from,58,castle=true))};if(!white&&from==4&&!check(false)){if(bk&&b[7]=='r'&&b[5]=='.'&&b[6]=='.'&&!attacked(5,true)&&!attacked(6,true))out.add(ChessMove(from,6,castle=true));if(bq&&b[0]=='r'&&b[3]=='.'&&b[2]=='.'&&b[1]=='.'&&!attacked(3,true)&&!attacked(2,true))out.add(ChessMove(from,2,castle=true))}}
@@ -125,9 +146,9 @@ class ChessGame {
         'N'->if((kotlin.math.abs(dr)==2&&kotlin.math.abs(dc)==1)||(kotlin.math.abs(dr)==1&&kotlin.math.abs(dc)==2))return true
         'K'->if(kotlin.math.max(kotlin.math.abs(dr),kotlin.math.abs(dc))==1)return true
         else->{val diagonal=kotlin.math.abs(dr)==kotlin.math.abs(dc);val straight=dr==0||dc==0;if((p.uppercaseChar()=='B'&&!diagonal)||(p.uppercaseChar()=='R'&&!straight)||(!diagonal&&!straight))continue;val sr=dr.compareTo(0);val sc=dc.compareTo(0);var x=rr+sr;var y=cc+sc;var clear=true;while(x!=r||y!=c){if(b[x*8+y]!='.'){clear=false;break};x+=sr;y+=sc};if(clear)return true}}};return false}
-    fun isCheck()=check(whiteToMove)
+    fun isCheck()=if (activeMod?.let { it.allKings || it.noCheck } == true) false else check(whiteToMove)
     fun isCheckmate()=isCheck()&&allLegalMoves().isEmpty()
-    fun isStalemate()=!isCheck()&&allLegalMoves().isEmpty()
+    fun isStalemate()=activeMod?.let { it.allKings || it.noCheck } != true && !isCheck()&&allLegalMoves().isEmpty()
     fun status()=when{isCheckmate()->"Checkmate — ${if(whiteToMove)"White" else "Black"} is mated";isStalemate()->"Draw — stalemate";isCheck()->"${if(whiteToMove)"White" else "Black"} to move · Check";else->"${if(whiteToMove)"White" else "Black"} to move"}
     fun fen():String{val rows=(0..7).joinToString("/"){r->var e=0;buildString{for(c in 0..7){val p=b[r*8+c];if(p=='.')e++ else{if(e>0){append(e);e=0};append(p)}};if(e>0)append(e)}};val castle=buildString{if(wk)append('K');if(wq)append('Q');if(bk)append('k');if(bq)append('q')};return "$rows ${if(whiteToMove)"w" else "b"} ${castle.ifEmpty{"-"}} ${if(ep<0)"-" else squareName(ep)} $half $full"}
     fun loadFen(fen: String): Boolean {
@@ -143,7 +164,7 @@ class ChessGame {
                     if (ch in '1'..'8') {
                         c += ch.digitToInt()
                     } else {
-                        require(ch in "KQRBNPkqrbnp" && c < 8)
+                        require((ch in "KQRBNPkqrbnp" || activeMod?.pieces?.any { it.symbol == ch.uppercaseChar() } == true) && c < 8)
                         next[r * 8 + c] = ch
                         c++
                     }

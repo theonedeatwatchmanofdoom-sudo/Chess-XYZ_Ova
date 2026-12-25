@@ -1,5 +1,7 @@
 # Chess XYZ_Ova v1.1-preview
 
+Download the APK from the GitHub [Releases page](https://github.com/theonedeatwatchmanofdoom-sudo/Chess-XYZ_Ova/releases) after the preview release is published.
+
 ## Major rewrite
 
 The Android application has been remade as a native Kotlin app. The previous WebView wrapper and web runtime are no longer used by the Android launcher. The native app has no network permission and does not need internet access to play chess.

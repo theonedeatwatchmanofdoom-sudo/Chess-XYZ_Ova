@@ -1,0 +1,1 @@
+Copy the repository-root index.html, sw.js and manifest.webmanifest into this folder before building. This source-only preview intentionally keeps one shared browser implementation; a future Gradle task will automate asset synchronization.

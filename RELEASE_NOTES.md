@@ -1,17 +1,25 @@
-# Chess XYZ_Ova v0.1.0-preview
+# Chess XYZ_Ova v1.1-preview
 
-## Preview contents
-- Browser chessboard with legal standard chess rules through chess.js.
-- Position editor and FEN export.
-- Custom piece definition editor (definitions are saved locally).
-- Optional WebLLM integration with model discovery and loading progress.
-- Android WebView application shell.
-- Automated GitHub Actions build for a debug APK; matching preview tags publish a GitHub pre-release with the APK attached.
-- Corrected the local bot's side-to-move evaluation and clarified that its presets are heuristic rather than search-based.
+## Major rewrite
+
+The Android application has been remade as a native Kotlin app. The previous WebView wrapper and web runtime are no longer used by the Android launcher. The native app has no network permission and does not need internet access to play chess.
+
+## Added
+
+- Native Canvas chessboard and Android controls.
+- Self-contained Kotlin standard-chess rules engine.
+- Legal moves, check, checkmate, stalemate, castling, en passant, and queen promotion.
+- Undo/redo, move history, last-move highlighting, hints, and a capture-prioritizing bot.
+- Board flip, four palettes, coordinates, legal target markers, and haptic feedback control.
+- FEN import/export, PGN-style export, local save/load, and startup restore.
+- Eight JVM regression tests for core chess behavior.
+- GitHub Actions updated to checkout@v5 and setup-java@v5, install SDK packages individually, run tests, and build a named preview APK.
+- README, feature report, architecture notes, and test guide.
+
+## Verification status
+
+The APK has **not** been declared ready until the v1.1 workflow succeeds. The build workflow runs tests before assembling the debug APK. The published artifact will be debug-signed and intended for preview testing.
 
 ## Known limitations
-- Custom pieces are definitions only; custom movement and abilities are not yet executed by the standard chess rules engine.
-- AI model loading requires WebGPU and an initial internet connection. Fully offline model startup depends on successful model caching and browser support.
-- Local bot is a heuristic prototype, not a full-strength chess engine.
-- The Android output is a debug-signed preview APK, not a production/Play Store signed build.
-- The APK build has not yet been confirmed successful by a GitHub Actions run. Push a tag such as `v0.1.0-preview` to trigger the workflow and automatic pre-release publication.
+
+The local bot is a one-ply capture-prioritizing prototype, promotion defaults to queen, full draw rules are incomplete, and PGN output is lightweight rather than a full PGN implementation. See [FEATURES.md](FEATURES.md) for the complete list.

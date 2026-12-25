@@ -141,7 +141,7 @@ class ChessGame {
         return out}
     private fun king(white:Boolean)=b.indexOf(if(white)'K' else 'k')
     private fun check(white:Boolean):Boolean{val k=king(white);return k<0||attacked(k,!white)}
-    private fun attacked(sq:Int,byWhite:Boolean):Boolean{val r=sq/8;val c=sq%8;for(i in b.indices){val p=b[i];if(p=='.'||p.isUpperCase()!=byWhite)continue;val rr=i/8;val cc=i%8;val dr=r-rr;val dc=c-cc;when(p.uppercaseChar()){
+    private fun attacked(sq:Int,byWhite:Boolean):Boolean{val r=sq/8;val c=sq%8;for(i in b.indices){val p=b[i];if(p=='.'||p.isUpperCase()!=byWhite)continue;val custom=activeMod?.pieces?.firstOrNull{it.symbol==p.uppercaseChar()};if(custom!=null){if(pseudo(i).any{it.to==sq})return true;continue};val rr=i/8;val cc=i%8;val dr=r-rr;val dc=c-cc;when(p.uppercaseChar()){
         'P'->if(dr==(if(byWhite)-1 else 1)&&kotlin.math.abs(dc)==1)return true
         'N'->if((kotlin.math.abs(dr)==2&&kotlin.math.abs(dc)==1)||(kotlin.math.abs(dr)==1&&kotlin.math.abs(dc)==2))return true
         'K'->if(kotlin.math.max(kotlin.math.abs(dr),kotlin.math.abs(dc))==1)return true

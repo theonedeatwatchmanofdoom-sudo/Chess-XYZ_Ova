@@ -69,7 +69,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: Chess-XYZ_Ova-v1.2-preview-debug-apk
-          path: Chess-XYZ_Ova-v1.1-preview.apk
+          path: Chess-XYZ_Ova-v1.2-preview.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -82,5 +82,5 @@ jobs:
           target_commitish: main
           prerelease: true
           generate_release_notes: true
-          files: Chess-XYZ_Ova-v1.1-preview.apk
+          files: Chess-XYZ_Ova-v1.2-preview.apk
           fail_on_unmatched_files: true

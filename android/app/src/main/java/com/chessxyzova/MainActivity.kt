@@ -2,6 +2,7 @@ package com.chessxyzova
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -191,24 +192,47 @@ class MainActivity : Activity() {
     }
 
     private fun openModLab() {
-        val items = arrayOf("OPEN MY MODS · " + modStore.load().size + " saved", "Browse built-in rule sets", "CREATE A NEW MOD", "Edit active mod", "Board & position editor", "Create custom piece", "Export active mod code", "Import mod code")
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("🧩 MOD LAB WORKSHOP")
-            .setMessage("Choose a workshop tool. Your mods are saved locally on this device.")
-            .setItems(items) { _, which -> when(which) {
-                0 -> chooseSavedMod()
-                1 -> chooseBuiltInMod()
-                2 -> editMod(ChessMod("mod-" + System.currentTimeMillis(), "My new mod", "A custom chess ruleset.", game.fen()))
-                3 -> editMod(activeMod ?: modStore.builtIns().first())
-                4 -> editPosition()
-                5 -> editPiece(activeMod ?: modStore.builtIns().first())
-                6 -> exportModCode()
-                7 -> importModCode()
-            }}
-            .setNegativeButton("Close", null)
-            .create()
-        dialog.setOnShowListener { dialog.window?.setLayout((resources.displayMetrics.widthPixels * 0.92f).toInt(), -2) }
+        // Open a dedicated full-screen workshop surface rather than a small chooser dialog.
+        val dialog = Dialog(this)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(24), dp(20), dp(20))
+            setBackgroundColor(0xFF111820.toInt())
+        }
+        root.addView(label("🧩  MOD LAB", 24f, 0xFFF2F5F7.toInt(), true))
+        root.addView(label("YOUR CHESS WORKSHOP", 11f, 0xFF8BC7A4.toInt(), true).apply {
+            setPadding(0, dp(5), 0, dp(8))
+        })
+        root.addView(label("Create rule sets, edit positions, invent pieces, and move between your saved creations.", 13f, 0xFFB8C5CD.toInt(), false).apply {
+            setPadding(0, 0, 0, dp(16))
+        })
+        val scroll = ScrollView(this).apply { isFillViewport = true }
+        val tools = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val actions = listOf(
+            "📚  MY MODS · ${modStore.load().size} SAVED" to { chooseSavedMod() },
+            "♟  BROWSE BUILT-IN RULE SETS" to { chooseBuiltInMod() },
+            "＋  CREATE A NEW MOD" to { editMod(ChessMod("mod-" + System.currentTimeMillis(), "My new mod", "A custom chess ruleset.", game.fen())) },
+            "✎  EDIT ACTIVE MOD" to { editMod(activeMod ?: modStore.builtIns().first()) },
+            "▦  BOARD & POSITION EDITOR" to { editPosition() },
+            "✦  CREATE CUSTOM PIECE" to { editPiece(activeMod ?: modStore.builtIns().first()) },
+            "⇧  EXPORT ACTIVE MOD CODE" to { exportModCode() },
+            "⇩  IMPORT MOD CODE" to { importModCode() }
+        )
+        actions.forEach { (title, action) ->
+            tools.addView(pill(title, 0xFF243A34.toInt(), 0xFFD2EBDD.toInt()) {
+                dialog.dismiss()
+                action()
+            }, LinearLayout.LayoutParams(-1, dp(54)).apply { bottomMargin = dp(9) })
+        }
+        scroll.addView(tools)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(pill("CLOSE WORKSHOP", 0xFF26333D.toInt(), 0xFFE3EAF0.toInt()) {
+            dialog.dismiss()
+        }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(12) })
+        dialog.setContentView(root)
         dialog.show()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.window?.setLayout(-1, -1)
     }
 
     private fun chooseSavedMod() {

@@ -19,9 +19,90 @@ class ChessGame {
     private fun restore(s:State){b=s.b.copyOf();whiteToMove=s.white;wk=s.wk;wq=s.wq;bk=s.bk;bq=s.bq;ep=s.ep;half=s.half;full=s.full;lastMove=s.last;moves.clear();moves.addAll(s.moves)}
     fun reset(){b=CharArray(64){'.'};val row="RNBQKBNR";for(c in 0..7){b[c]=row[c].lowercaseChar();b[8+c]='p';b[48+c]='P';b[56+c]=row[c]};whiteToMove=true;wk=true;wq=true;bk=true;bq=true;ep=-1;half=0;full=1;past.clear();future.clear();moves.clear();lastMove=null}
     fun pieceAt(i:Int)=if(i in 0..63)b[i] else '.'
-    fun legalMoves(from:Int):List<ChessMove> = if(from !in 0..63||b[from]=='.'||b[from].isUpperCase()!=whiteToMove) emptyList() else pseudo(from).filter{m->val s=snap();raw(m);val ok=!check(!whiteToMove);restore(s);ok}
+    fun legalMoves(from:Int):List<ChessMove> {
+        if(from !in 0..63||b[from]=='.'||b[from].isUpperCase()!=whiteToMove) return emptyList()
+        val piece=b[from]
+        val candidates=pseudo(from).flatMap { move ->
+            if(piece.uppercaseChar()=='P' && (move.to/8==0 || move.to/8==7))
+                listOf(move.copy(promotion='Q'),move.copy(promotion='R'),move.copy(promotion='B'),move.copy(promotion='N'))
+            else listOf(move)
+        }
+        return candidates.filter { move ->
+            val state=snap()
+            raw(move)
+            val legal=!check(!whiteToMove)
+            restore(state)
+            legal
+        }
+    }
     fun allLegalMoves()=b.indices.flatMap{legalMoves(it)}
-    fun play(m:ChessMove):Boolean{if(m !in legalMoves(m.from))return false;past.add(snap());future.clear();val p=b[m.from];val cap=b[m.to]!='.'||m.enPassant;val san=(if(p.uppercaseChar()=='P')"" else p.uppercaseChar().toString())+(if(cap)"x" else "")+squareName(m.to)+(if(m.promotion!='Q')"=${m.promotion}" else "");raw(m);moves.add(san);lastMove=m;return true}
+    fun play(m:ChessMove):Boolean {
+        if(m !in legalMoves(m.from)) return false
+        past.add(snap())
+        future.clear()
+        val p=b[m.from]
+        val captured=b[m.to]!='.'||m.enPassant
+        val san=(if(p.uppercaseChar()=='P')"" else p.uppercaseChar().toString())+
+            (if(captured)"x" else "")+squareName(m.to)+
+            (if(p.uppercaseChar()=='P' && (m.to/8==0 || m.to/8==7))"=${m.promotion}" else "")
+        raw(m)
+        moves.add(san)
+        lastMove=m
+        return true
+    }
+
+    /** Alpha-beta material search. Search always restores the live game state. */
+    fun bestMove(depth:Int=2):ChessMove? {
+        val candidates=allLegalMoves()
+        if(candidates.isEmpty()) return null
+        val searchDepth=depth.coerceIn(1,3)
+        var bestScore=Int.MIN_VALUE
+        val best=mutableListOf<ChessMove>()
+        for(move in candidates) {
+            val state=snap()
+            raw(move)
+            val score=-search(searchDepth-1,-1000000,1000000)
+            restore(state)
+            if(score>bestScore) { bestScore=score; best.clear(); best.add(move) }
+            else if(score==bestScore) best.add(move)
+        }
+        return best.random()
+    }
+
+    private fun search(depth:Int,alphaStart:Int,beta:Int):Int {
+        if(depth<=0) return evaluate()
+        val movesNow=allLegalMoves()
+        if(movesNow.isEmpty()) return if(check(whiteToMove)) -100000 else 0
+        var alpha=alphaStart
+        var best=Int.MIN_VALUE
+        for(move in movesNow) {
+            val state=snap()
+            raw(move)
+            val score=-search(depth-1,-beta,-alpha)
+            restore(state)
+            if(score>best) best=score
+            if(score>alpha) alpha=score
+            if(alpha>=beta) break
+        }
+        return best
+    }
+
+    private fun evaluate():Int {
+        var score=0
+        for(i in b.indices) {
+            val piece=b[i]
+            if(piece=='.') continue
+            val value=when(piece.uppercaseChar()) {
+                'P' -> 100; 'N' -> 320; 'B' -> 335; 'R' -> 500; 'Q' -> 900; else -> 0
+            }
+            val row=i/8
+            val col=i%8
+            val centerBonus=14-(kotlin.math.abs(3-row)+kotlin.math.abs(3-col))*3
+            val positional=if(piece.uppercaseChar()=='P') (if(piece.isUpperCase()) 6-row else row-1)*5 else centerBonus
+            score += if(piece.isUpperCase()) value+positional else -(value+positional)
+        }
+        return if(whiteToMove) score else -score
+    }
     fun undo():Boolean{if(past.isEmpty())return false;future.add(snap());restore(past.removeAt(past.lastIndex));return true}
     fun redo():Boolean{if(future.isEmpty())return false;past.add(snap());restore(future.removeAt(future.lastIndex));return true}
     private fun raw(m:ChessMove){val p=b[m.from];val target=b[m.to];if(p.uppercaseChar()=='K'){if(p.isUpperCase()){wk=false;wq=false}else{bk=false;bq=false};if(m.castle){when(m.to){62->{b[61]=b[63];b[63]='.'};58->{b[59]=b[56];b[56]='.'};6->{b[5]=b[7];b[7]='.'};2->{b[3]=b[0];b[0]='.'}}}}

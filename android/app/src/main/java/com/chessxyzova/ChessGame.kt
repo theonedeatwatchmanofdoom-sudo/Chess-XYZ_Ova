@@ -134,7 +134,7 @@ class ChessGame {
                 else->jump(knight)
             };return out
         }
-        when(t){'P'->{val d=if(white)-1 else 1;val start=if(white)6 else 1;if(r+d in 0..7&&b[(r+d)*8+c]=='.'){add(r+d,c);if(r==start&&b[(r+2*d)*8+c]=='.')add(r+2*d,c)};for(dc in listOf(-1,1)){val rr=r+d;val cc=c+dc;if(rr in 0..7&&cc in 0..7){val to=rr*8+cc;if(b[to]!='.'&&b[to].isUpperCase()!=white)add(rr,cc)else if(to==ep)out.add(ChessMove(from,to,enPassant=true))}}}
+        when(t){'P'->{val d=if(white)-1 else 1;val start=if(white)6 else 1;if(r+d in 0..7&&b[(r+d)*8+c]=='.'){add(r+d,c);if(r==start&&b[(r+2*d)*8+c]=='.')add(r+2*d,c)};for(dc in listOf(-1,1)){val rr=r+d;val cc=c+dc;if(rr in 0..7&&cc in 0..7){val to=rr*8+cc;if(b[to]!='.'&&b[to].isUpperCase()!=white&&!isUncapturable(b[to]))add(rr,cc)else if(to==ep)out.add(ChessMove(from,to,enPassant=true))}}}
         'N'->for((dr,dc) in listOf(-2 to -1,-2 to 1,-1 to -2,-1 to 2,1 to -2,1 to 2,2 to -1,2 to 1))add(r+dr,c+dc)
         'K'->{for(dr in -1..1)for(dc in -1..1)if(dr!=0||dc!=0)add(r+dr,c+dc);if(white&&from==60&&!check(true)){if(wk&&b[63]=='R'&&b[61]=='.'&&b[62]=='.'&&!attacked(61,false)&&!attacked(62,false))out.add(ChessMove(from,62,castle=true));if(wq&&b[56]=='R'&&b[59]=='.'&&b[58]=='.'&&b[57]=='.'&&!attacked(59,false)&&!attacked(58,false))out.add(ChessMove(from,58,castle=true))};if(!white&&from==4&&!check(false)){if(bk&&b[7]=='r'&&b[5]=='.'&&b[6]=='.'&&!attacked(5,true)&&!attacked(6,true))out.add(ChessMove(from,6,castle=true));if(bq&&b[0]=='r'&&b[3]=='.'&&b[2]=='.'&&b[1]=='.'&&!attacked(3,true)&&!attacked(2,true))out.add(ChessMove(from,2,castle=true))}}
         else->{val dirs=when(t){'B'->listOf(-1 to -1,-1 to 1,1 to -1,1 to 1);'R'->listOf(-1 to 0,1 to 0,0 to -1,0 to 1);else->listOf(-1 to -1,-1 to 1,1 to -1,1 to 1,-1 to 0,1 to 0,0 to -1,0 to 1)};for((dr,dc) in dirs){var rr=r+dr;var cc=c+dc;while(rr in 0..7&&cc in 0..7){val empty=add(rr,cc);if(!empty)break;rr+=dr;cc+=dc}}}}
@@ -154,7 +154,7 @@ class ChessGame {
     fun loadFen(fen: String): Boolean {
         return try {
             val fields = fen.trim().split(Regex("\\s+"))
-            require(fields.size in 4..6)
+            require(fields.size == 4 || fields.size == 6)
             val rows = fields[0].split('/')
             require(rows.size == 8)
             val next = CharArray(64) { '.' }
@@ -180,9 +180,14 @@ class ChessGame {
                 require(fields[3][1] == if (fields[1] == "w") '6' else '3')
                 (8 - fields[3][1].digitToInt()) * 8 + (fields[3][0] - 'a')
             }
-            val nextHalf = fields.getOrNull(4)?.toIntOrNull() ?: 0
-            val nextFull = fields.getOrNull(5)?.toIntOrNull() ?: 1
+            val nextHalf = if (fields.size == 6) fields[4].toInt() else 0
+            val nextFull = if (fields.size == 6) fields[5].toInt() else 1
             require(nextHalf >= 0 && nextFull >= 1)
+            if (nextEp >= 0) {
+                require(next[nextEp] == '.')
+                val justMovedPawn = if (fields[1] == "w") nextEp + 8 else nextEp - 8
+                require(justMovedPawn in 0..63 && next[justMovedPawn] == if (fields[1] == "w") 'p' else 'P')
+            }
 
             // Commit parsed data only after every field has passed validation.
             b = next

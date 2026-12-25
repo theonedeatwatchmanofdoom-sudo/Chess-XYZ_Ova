@@ -21,6 +21,7 @@ Preview builds are published on the GitHub [Releases page](https://github.com/th
 - Give custom pieces their own movement from 13 presets: king, queen, rook, bishop, knight, Amazon, Archbishop, Chancellor, Ferz, Wazir, Alfil, Dabbaba and Super Knight.
 - Add the uncapturable ability to custom pieces.
 - Drag movement blocks into the piece builder, or tap a block to select it.
+- Describe supported piece rules in plain language; the offline phrase interpreter maps recognized movement and immunity phrases to safe rule presets. Arbitrary AI-generated rules are not yet supported.
 - Export and import mod definitions as JSON code.
 - Starter rulesets include Classic Chess, All Kings and No Check.
 - Mods are stored locally on the device; no account or network permission is needed.

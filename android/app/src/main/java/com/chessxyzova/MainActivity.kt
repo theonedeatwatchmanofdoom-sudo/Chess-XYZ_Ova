@@ -186,7 +186,7 @@ class MainActivity : Activity() {
     }
 
     private fun openModLab() {
-        val items = arrayOf("My Mods · " + modStore.load().size + " saved", "Built-in rule sets", "Create a new mod", "Edit active mod", "Board & position editor", "Create custom piece")
+        val items = arrayOf("My Mods · " + modStore.load().size + " saved", "Built-in rule sets", "Create a new mod", "Edit active mod", "Board & position editor", "Create custom piece", "Export active mod code", "Import mod code")
         AlertDialog.Builder(this).setTitle("🧩 Mod Lab")
             .setMessage("Build your own chess universe: custom positions, named pieces, unique movement and special abilities.")
             .setItems(items) { _, which -> when(which) {
@@ -196,6 +196,8 @@ class MainActivity : Activity() {
                 3 -> editMod(activeMod ?: modStore.builtIns().first())
                 4 -> editPosition()
                 5 -> editPiece(activeMod ?: modStore.builtIns().first())
+                6 -> exportModCode()
+                7 -> importModCode()
             }}.setNegativeButton("Close", null).show()
     }
 
@@ -250,19 +252,75 @@ class MainActivity : Activity() {
         val name = EditText(this).apply { hint = "Piece name"; setText("My piece") }
         val symbol = EditText(this).apply { hint = "Unique letter A-Z (not K Q R B N P)"; setText("A"); filters = arrayOf(android.text.InputFilter.LengthFilter(1)) }
         val icon = EditText(this).apply { hint = "Piece icon (emoji or symbol)"; setText("✦") }
-        val labels = arrayOf("Knight jump","King step","Queen slide","Rook slide","Bishop slide","Amazon (queen + knight)","Archbishop (bishop + knight)","Chancellor (rook + knight)","Ferz (one diagonal)","Wazir (one orthogonal)","Alfil (two diagonal)","Dabbaba (two orthogonal)","Super Knight")
-        val ids = arrayOf("KNIGHT_JUMP","KING_STEP","QUEEN_SLIDE","ROOK_SLIDE","BISHOP_SLIDE","AMAZON","ARCHBISHOP","CHANCELLOR","FERZ","WAZIR","ALFIL","DABBABA","SUPER_KNIGHT")
-        val movement = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, labels) }
+        val labels = listOf("Knight jump" to "KNIGHT_JUMP","King step" to "KING_STEP","Queen slide" to "QUEEN_SLIDE","Rook slide" to "ROOK_SLIDE","Bishop slide" to "BISHOP_SLIDE","Amazon" to "AMAZON","Archbishop" to "ARCHBISHOP","Chancellor" to "CHANCELLOR","Ferz" to "FERZ","Wazir" to "WAZIR","Alfil" to "ALFIL","Dabbaba" to "DABBABA","Super Knight" to "SUPER_KNIGHT")
+        var selectedMovement = "KNIGHT_JUMP"
+        val dropZone = TextView(this).apply {
+            text = "DROP A MOVEMENT BLOCK HERE  ·  Knight jump"
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(14), dp(8), dp(14))
+            setTextColor(0xFFEAF4F8.toInt())
+            background = rounded(0xFF243847.toInt(), 12)
+            setOnDragListener { _, event ->
+                if (event.action == android.view.DragEvent.ACTION_DROP) {
+                    val id = event.clipData.getItemAt(0).text.toString()
+                    if (labels.any { it.second == id }) { selectedMovement = id; text = "✓ MOVEMENT: " + labels.first { it.second == id }.first }
+                }
+                true
+            }
+        }
+        val palette = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        labels.forEach { pair ->
+            val block = TextView(this).apply {
+                text = "▦  " + pair.first
+                setTextColor(0xFFD7E7F0.toInt())
+                setPadding(dp(10), dp(8), dp(10), dp(8))
+                background = rounded(0xFF1C2A34.toInt(), 9)
+                isClickable = true
+                setOnClickListener { selectedMovement = pair.second; dropZone.text = "✓ MOVEMENT: " + pair.first }
+                setOnLongClickListener { startDrag(ClipData.newPlainText("movement", pair.second), View.DragShadowBuilder(this), null, 0); true }
+            }
+            palette.addView(block, LinearLayout.LayoutParams(-1, dp(38)).apply { bottomMargin = dp(4) })
+        }
         val immune = CheckBox(this).apply { text = "Uncapturable · opponents cannot capture this piece"; setTextColor(0xFFE7EDF1.toInt()) }
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), dp(8)); addView(name); addView(symbol); addView(icon); addView(label("MOVEMENT PRESET",11f,0xFF9CB3C2.toInt(),true)); addView(movement); addView(immune) }
-        AlertDialog.Builder(this).setTitle("Piece Creator").setMessage("Create a named, iconed piece with custom movement and a special ability. Mods support up to 26 custom piece symbols.").setView(content).setNegativeButton("Cancel", null)
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), dp(8))
+            addView(name); addView(symbol); addView(icon)
+            addView(label("MOVEMENT BLOCK PALETTE · tap or drag a block", 11f, 0xFF9CB3C2.toInt(), true))
+            addView(ScrollView(this@MainActivity).apply { addView(palette) }, LinearLayout.LayoutParams(-1, dp(180)))
+            addView(dropZone); addView(immune)
+        }
+        AlertDialog.Builder(this).setTitle("Piece Creator")
+            .setMessage("Create a named, iconed piece with custom movement and a special ability. Each mod can hold up to 26 custom symbols.")
+            .setView(ScrollView(this).apply { addView(content) }).setNegativeButton("Cancel", null)
             .setPositiveButton("Add piece") { _, _ ->
                 val s = symbol.text.toString().uppercase().firstOrNull()
                 if (s == null || s.code !in 65..90 || s in "KQRBNP") { toast("Choose an unused letter other than K, Q, R, B, N or P"); return@setPositiveButton }
-                val piece = ModPiece(name.text.toString().ifBlank { "Custom piece" }, s, icon.text.toString().ifBlank { "✦" }, ids[movement.selectedItemPosition], immune.isChecked)
+                val piece = ModPiece(name.text.toString().ifBlank { "Custom piece" }, s, icon.text.toString().ifBlank { "✦" }, selectedMovement, immune.isChecked)
                 val updated = mod.copy(pieces = (mod.pieces.filterNot { it.symbol == s } + piece).take(26))
                 activeMod = updated; game.setMod(updated); modStore.save(modStore.load().filterNot { it.id == updated.id } + updated)
                 refresh(); toast(piece.name + " added to " + updated.name)
+            }.show()
+    }
+
+    private fun exportModCode() {
+        val mod = activeMod ?: modStore.builtIns().first()
+        copy(mod.toJson().toString(2), "Mod JSON copied — share or edit this code")
+    }
+
+    private fun importModCode() {
+        val input = EditText(this).apply { hint = "Paste a Chess XYZ_Ova mod JSON"; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE }
+        AlertDialog.Builder(this).setTitle("Import mod code").setMessage("Paste an exported mod JSON. Imported code is treated as data; the app only accepts supported movement presets and abilities.")
+            .setView(input).setNegativeButton("Cancel", null)
+            .setPositiveButton("Import") { _, _ ->
+                try {
+                    val imported = ChessMod.fromJson(org.json.JSONObject(input.text.toString()))
+                    require(imported.name.isNotBlank() && imported.pieces.size <= 26)
+                    val old = activeMod
+                    game.setMod(imported)
+                    if (!game.loadFen(imported.startingFen)) { game.setMod(old); throw IllegalArgumentException("Invalid starting FEN") }
+                    modStore.save(modStore.load().filterNot { it.id == imported.id } + imported)
+                    activeMod = imported; selected = -1; targets = emptyList(); refresh(); toast("Imported " + imported.name)
+                } catch (_: Exception) { toast("That mod code is invalid or uses unsupported rules") }
             }.show()
     }
 

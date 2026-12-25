@@ -109,7 +109,7 @@ class ChessGameTest {
     }
     @Test fun allKingsModeMakesPawnsMoveLikeKings() {
         val game=ChessGame()
-        val mod=ChessMod("all","All Kings","",ChessGame().fen(),allKings=true)
+        val mod=ChessMod("all","All Kings","","4k3/8/8/8/8/8/4P3/4K3 w - - 0 1",allKings=true)
         game.setMod(mod)
         assertTrue(game.loadFen(mod.startingFen))
         val destinations=game.legalMoves(52).map { it.to }.toSet()

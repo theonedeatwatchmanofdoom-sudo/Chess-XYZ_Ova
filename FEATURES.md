@@ -4,12 +4,13 @@
 - Responsive chessboard UI and move selection.
 - Standard legal chess rules through chess.js: check, checkmate, stalemate, castling, en passant, promotion and draw detection.
 - Move history, undo, restart and board flip.
-- Local opponent move picker with four selectable strength presets (heuristic prototype, not a grandmaster engine).
+- Local opponent move picker with four selectable heuristic presets; corrected side-to-move evaluation so it scores from the mover's perspective (not a grandmaster engine).
 - Board setup editor: place/remove standard pieces and export FEN.
 - Custom piece-definition library: name, icon, movement preset, custom offset text and ability description; saved in localStorage.
 - Optional WebLLM controller with init, ask, stop and reset; dynamic prebuilt model selection; progress reporting; temperature and system prompt controls.
 - Service worker and web app manifest for app-shell caching.
 - Android WebView shell project.
+- GitHub Actions workflow to build a debug APK and attach it to a GitHub pre-release on matching preview tags.
 
 ## Important current limitations
 - This is an early preview, not a full Chess.com replacement. Proprietary Chess.com bots, branding, bot identities and assets are not copied.
@@ -25,4 +26,4 @@
 - Add visual drag-and-drop rule blocks and import/exportable variant packs.
 - Add curated original bot personalities and difficulty calibration.
 - Add local multiplayer, clocks, themes, puzzles, analysis and accessibility improvements.
-- Add Android packaging/signing and automated tests.
+- Add production Android signing and automated UI/rules regression tests.
